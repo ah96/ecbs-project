@@ -2,7 +2,7 @@ from classes import *
 from Preprocessing import *
 
 import itertools
-from math import comb
+#from math import comb
 
 from operator import attrgetter
 
@@ -11,6 +11,17 @@ from tkinter import *
 import xlsxwriter
 
 MAX_PACKAGE_SIZE = 1500
+
+
+import operator as op
+from functools import reduce
+
+def ncr(n, r):
+    r = min(r, n-r)
+    numer = reduce(op.mul, range(n, n-r, -1), 1)
+    denom = reduce(op.mul, range(1, r+1), 1)
+    return numer // denom  # or / in Python 2
+
 
 # converts list to list of lists
 def l2lol(lst): 
@@ -90,7 +101,7 @@ def packingtypes(ds):
     for c in itertools.combinations(ds, i):
       combinations.append(list(c))
   if len(ds)%2==0:
-    x = int(comb(len(ds),int(len(ds)/2))/2)
+    x = int(ncr(len(ds),int(len(ds)/2))/2)
     del combinations[len(combinations)-x:len(combinations)]
   for l in combinations:
         lista = []

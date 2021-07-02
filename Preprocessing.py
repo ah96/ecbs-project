@@ -18,7 +18,7 @@ def isNaN(num):
 # function to load data from the "Signals" Excel sheet and initialise Signal class instances
 def load_signals():
 	# Load signals table from excel sheet (Topology 1)
-	signals_excel = pd.read_excel(r'Network.xlsx', sheet_name='Signals')
+	signals_excel = pd.read_excel(r'Network.xlsx', sheet_name='Signals', engine='openpyxl')
 	# Load signals table from excel sheet (Topology 2)
 	#signals_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Signals')
 	# Load signals table from excel sheet (Topology 3)
@@ -41,7 +41,7 @@ def load_signals():
 # function to load data from the "Controllers" Excel sheet and initialise Controller class instances
 def load_controllers():
 	# Load Switches table from excel sheet (Topology 1)
-	controllers_excel = pd.read_excel(r'Network.xlsx', sheet_name='Controllers')
+	controllers_excel = pd.read_excel(r'Network.xlsx', sheet_name='Controllers', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 2)
 	#controllers_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Controllers')
 	# Load Switches table from excel sheet (Topology 3)
@@ -76,7 +76,7 @@ def load_controllers():
 # function to load data from the "Tasks" Excel sheet and initialise Task and Dataset class instances
 def load_tasks(controllers, signals):
 	# Load tasks table from excel sheet (Topology 1)
-	tasks_excel = pd.read_excel(r'Network.xlsx', sheet_name='Tasks')
+	tasks_excel = pd.read_excel(r'Network.xlsx', sheet_name='Tasks', engine='openpyxl')
 	# Load tasks table from excel sheet (Topology 2)
 	#tasks_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Tasks')
 	# Load tasks table from excel sheet (Topology 3)
@@ -120,7 +120,7 @@ def load_tasks(controllers, signals):
 # function to load data from the "Switches" Excel sheet and initialise Switch class instances
 def load_switches(controllers):
 	# Load Switches table from excel sheet (Topology 1)
-	switches_excel = pd.read_excel(r'Network.xlsx', sheet_name='Switches')
+	switches_excel = pd.read_excel(r'Network.xlsx', sheet_name='Switches', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 2)
 	#switches_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Switches')
 	# Load Switches table from excel sheet (Topology 3)
@@ -156,7 +156,7 @@ def load_switches(controllers):
 # function to load data from the "FCIs" Excel sheet and initialise FCI class instances
 def load_fcis(datasets):
 	# Load FCIs table from excel sheet (Topology 1)
-	fcis_excel = pd.read_excel(r'Network.xlsx', sheet_name='FCIs')
+	fcis_excel = pd.read_excel(r'Network.xlsx', sheet_name='FCIs', engine='openpyxl')
 	# Load FCIs table from excel sheet (Topology 2)
 	#fcis_excel = pd.read_excel(r'Network2.xlsx', sheet_name='FCIs')
 	# Load FCIs table from excel sheet (Topology 3)
