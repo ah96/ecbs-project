@@ -301,7 +301,7 @@ def find_max_list_len(lista):
 # function that writes results to the Excel
 def exportResultsToExcel(fcis, segments):
   # create Results.xslx Excel file
-  writer = pd.ExcelWriter(r'Results.xlsx', engine='xlsxwriter')
+  writer = pd.ExcelWriter(r'Results.xlsx', engine='openpyxl')
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
     content = [] # content to be written

@@ -20,9 +20,9 @@ def load_signals():
 	# Load signals table from excel sheet (Topology 1)
 	signals_excel = pd.read_excel(r'Network.xlsx', sheet_name='Signals', engine='openpyxl')
 	# Load signals table from excel sheet (Topology 2)
-	#signals_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Signals')
+	#signals_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Signals', engine='openpyxl')
 	# Load signals table from excel sheet (Topology 3)
-	#signals_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Signals')
+	#signals_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Signals', engine='openpyxl')
 	# Single out the allowed misses and size columns data
 	signals_temp = pd.DataFrame(signals_excel, columns=['Allowed misses','Size (B)'])
 	# Convert to list where each element is a list of two ints
@@ -43,9 +43,9 @@ def load_controllers():
 	# Load Switches table from excel sheet (Topology 1)
 	controllers_excel = pd.read_excel(r'Network.xlsx', sheet_name='Controllers', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 2)
-	#controllers_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Controllers')
+	#controllers_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Controllers', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 3)
-	#controllers_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Controllers')
+	#controllers_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Controllers', engine='openpyxl')
 
 	# Single out columns and convert it to the list
 	controllers_temp = pd.DataFrame(controllers_excel, columns=['Controller', 'Tasks', 'Switches'])
@@ -78,9 +78,9 @@ def load_tasks(controllers, signals):
 	# Load tasks table from excel sheet (Topology 1)
 	tasks_excel = pd.read_excel(r'Network.xlsx', sheet_name='Tasks', engine='openpyxl')
 	# Load tasks table from excel sheet (Topology 2)
-	#tasks_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Tasks')
+	#tasks_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Tasks', engine='openpyxl')
 	# Load tasks table from excel sheet (Topology 3)
-	#tasks_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Tasks')
+	#tasks_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Tasks', engine='openpyxl')
 
 	# Single out the all columns except the first (task name) and the Signals column
 	tasks_temp = pd.DataFrame(tasks_excel, columns=['Task period','Task execution time','Signals reading period'])
@@ -122,9 +122,9 @@ def load_switches(controllers):
 	# Load Switches table from excel sheet (Topology 1)
 	switches_excel = pd.read_excel(r'Network.xlsx', sheet_name='Switches', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 2)
-	#switches_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Switches')
+	#switches_excel = pd.read_excel(r'Network2.xlsx', sheet_name='Switches', engine='openpyxl')
 	# Load Switches table from excel sheet (Topology 3)
-	#switches_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Switches')
+	#switches_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Switches', engine='openpyxl')
 
 
 	# Single out columns and convert it to the list
@@ -158,9 +158,9 @@ def load_fcis(datasets):
 	# Load FCIs table from excel sheet (Topology 1)
 	fcis_excel = pd.read_excel(r'Network.xlsx', sheet_name='FCIs', engine='openpyxl')
 	# Load FCIs table from excel sheet (Topology 2)
-	#fcis_excel = pd.read_excel(r'Network2.xlsx', sheet_name='FCIs')
+	#fcis_excel = pd.read_excel(r'Network2.xlsx', sheet_name='FCIs', engine='openpyxl')
 	# Load FCIs table from excel sheet (Topology 3)
-	#fcis_excel = pd.read_excel(r'Network3.xlsx', sheet_name='FCIs')
+	#fcis_excel = pd.read_excel(r'Network3.xlsx', sheet_name='FCIs', engine='openpyxl')
 
 	# Single out the Signals column and convert it to the single list
 	signals_temp = pd.DataFrame(fcis_excel, columns=['Signals'])
