@@ -8,7 +8,6 @@ from operator import attrgetter
 
 from tkinter import *
 
-import xlsxwriter
 
 MAX_PACKAGE_SIZE = 1500
 
@@ -408,6 +407,14 @@ buttonOcc.grid(row=3,column=0)
 
 buttonExport = Button(root, text='Export to excel', height=3, width=25, command=lambda: exportResultsToExcel(fcis, segments), fg='black', bg='white')
 buttonExport.grid(row=3,column=1)
+
+
+eLossRate = Entry(root, width = 10, fg='black', bg='white', borderwidth = 2)
+eLossRate.grid(row=4,column=1)
+
+labelLossRate = Label(root, text='Enter loss rate (%):')
+labelLossRate.grid(row=4,column=0)
+
 
 root.mainloop()
 
