@@ -188,6 +188,8 @@ def BFD(pt):
 # Main part of the algorithm
 # Function that updates the packing schedule and content of all packages in each FCI
 def Optimal(FCIs):
+  times_global = []
+  time_schedule_global = []
   global signals
   for i in range(0, len(FCIs)):
     # package creation times
@@ -232,6 +234,11 @@ def Optimal(FCIs):
       time_schedule.append(best)
     # assign package sending schedule to the FCI
     FCIs[i].schedule(times,time_schedule)
+
+    times_global.append(times)
+    time_schedule_global.append(time_schedule)
+
+  return times_global, time_schedule_global
     
 
 # functions that calculates segments' occupancy
@@ -315,7 +322,7 @@ def exportResultsToExcel(fcis, segments):
         temp.append(IDs)
       content.append(temp)
     length = find_max_list_len(content)
-    print(length)  
+    #print(length)
     packet_num = int((length-2)/2)
     string = ['Time moments']
     string.append('Number of packets')
@@ -365,7 +372,28 @@ def ButtonOptimal():
   signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
   for i in range(0,len(segments)):
     segments[i].occ=0
-  Optimal(fcis)
+  times, time_schedule = Optimal(fcis)
+
+# defines the behaviour of GUI button for running the proposed approach with data losses
+# sets occupancy of every segment to zero and runs the proposed algorithm
+def ButtonOptimalWithLoss():
+  global signals, controllers, tasks, datasets, switches, fcis, segments
+  signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
+  for i in range(0,len(segments)):
+    segments[i].occ=0
+  times, time_schedule = Optimal(fcis)
+
+  # get the loss rate
+  lossRate = float(eLossRate.get()) / 100
+  print(lossRate)
+
+  #'''
+  print('times: ', times)
+  print('time_schedule: ', time_schedule)
+  print(type(time_schedule))
+  print(type(time_schedule[0]))
+  print(type(time_schedule[0][0][0]))
+  #'''
 
 
 # code for running the algorithm without the GUI
@@ -415,6 +443,8 @@ eLossRate.grid(row=4,column=1)
 labelLossRate = Label(root, text='Enter loss rate (%):')
 labelLossRate.grid(row=4,column=0)
 
+buttonAlgOptWithLoss = Button(root, text='Run optimal solution with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
+buttonAlgOptWithLoss.grid(row=5, column=0, columnspan=4, sticky=W, pady=2)
 
 root.mainloop()
 
