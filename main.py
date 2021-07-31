@@ -387,13 +387,25 @@ def ButtonOptimalWithLoss():
   lossRate = float(eLossRate.get()) / 100
   print(lossRate)
 
-  #'''
+  # loop that goes through the FCIs
+  for i in range(0, len(fcis)):
+    num_of_packets = 0
+
+    for j in range(0, len(fcis[i].timeschedule)):
+      num_of_packets += len(fcis[i].timeschedule[j])
+
+    print('fcis[' + str(i) + '].num_of_packets: ', num_of_packets)
+
+    new_num_of_packets = int((1 - lossRate) * num_of_packets)
+    print('fcis[' + str(i) + '].new_num_of_packets: ', new_num_of_packets)
+
+  '''
   print('times: ', times)
   print('time_schedule: ', time_schedule)
   print(type(time_schedule))
   print(type(time_schedule[0]))
   print(type(time_schedule[0][0][0]))
-  #'''
+  '''
 
 
 # code for running the algorithm without the GUI
