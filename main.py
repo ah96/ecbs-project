@@ -1,3 +1,5 @@
+import copy
+
 from classes import *
 from Preprocessing import *
 
@@ -374,6 +376,66 @@ def ButtonOptimal():
     segments[i].occ=0
   times, time_schedule = Optimal(fcis)
 
+
+
+# Main part of the algorithm
+# Function that updates the packing schedule and content of all packages in each FCI
+def OptimalWithLoss(FCIs):
+  times_global = []
+  time_schedule_global = []
+  global signals
+  for i in range(0, len(FCIs)):
+    # package creation times
+    times = []
+    for ds in FCIs[i].datasets:
+      times += ds.ti
+    times = sorted(times,reverse=False)
+    times = list(dict.fromkeys(times))
+    time_schedule = []
+    for time in times:
+      # list of datasets sent in this time moment
+      sent = []
+      for ds in FCIs[i].datasets:
+        # check if dataset is sent in this time moment
+        if time in ds.ti:
+          # add dataset to the list
+          ds_copy = copy.deepcopy(ds)
+          sent.append(ds_copy)
+      # all possible packing type combinations
+      list_of_package_types = packingtypes(sent)
+      # all possible sets of packages
+      lopackages = []
+      # list of cost functions values for each set of packages
+      cfuns = []
+      temp = []
+      for w in range(0, len(signals)):
+        temp.append(signals[w].miss_left)
+      for package_type in list_of_package_types:
+        for w in range(0, len(signals)):
+          signals[w].miss_left = temp[w]
+        # list of packages for the specific type
+        packages = []
+        for j in range(0, len(package_type)):
+          # perform bin-packing
+          subpackages = BFD(package_type[j])
+          packages += subpackages
+        lopackages.append(packages)
+        cfuns.append(cost_fun(packages))
+      # find set with minimal cost function value
+      mini = cfuns.index(min(cfuns))
+      # list of pakets (type Package) that need to be sent in time moment "time"
+      best = lopackages[mini]
+      time_schedule.append(best)
+    # assign package sending schedule to the FCI
+    FCIs[i].schedule(times,time_schedule)
+
+    times_global.append(times)
+    time_schedule_global.append(time_schedule)
+
+  return times_global, time_schedule_global
+
+
+
 # defines the behaviour of GUI button for running the proposed approach with data losses
 # sets occupancy of every segment to zero and runs the proposed algorithm
 def ButtonOptimalWithLoss():
@@ -387,25 +449,68 @@ def ButtonOptimalWithLoss():
   lossRate = float(eLossRate.get()) / 100
   print(lossRate)
 
+  packets_to_lose = []
+  times_to_lose = []
+
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
-    num_of_packets = 0
+    original_num_of_packets = 0
 
     for j in range(0, len(fcis[i].timeschedule)):
-      num_of_packets += len(fcis[i].timeschedule[j])
+      original_num_of_packets += len(fcis[i].timeschedule[j])
 
-    print('fcis[' + str(i) + '].num_of_packets: ', num_of_packets)
+    print('fcis[' + str(i) + '].original_num_of_packets: ', original_num_of_packets)
 
-    new_num_of_packets = int((1 - lossRate) * num_of_packets)
+    num_of_packets_to_lose = int(lossRate * original_num_of_packets)
+    print('fcis[' + str(i) + '].num_of_packets_to_lose: ', num_of_packets_to_lose)
+
+    new_num_of_packets = original_num_of_packets - num_of_packets_to_lose
     print('fcis[' + str(i) + '].new_num_of_packets: ', new_num_of_packets)
 
-  '''
-  print('times: ', times)
-  print('time_schedule: ', time_schedule)
-  print(type(time_schedule))
-  print(type(time_schedule[0]))
-  print(type(time_schedule[0][0][0]))
-  '''
+    # choose which packets to lose by packet ID/index starting from 0
+    import random
+    packets_to_lose_local = []
+    for j in range(0, num_of_packets_to_lose):
+      n = random.randint(0, original_num_of_packets - 1)
+      if n in packets_to_lose:
+        while n in packets_to_lose:
+          n = random.randint(0, original_num_of_packets - 1)
+      packets_to_lose_local.append(n)
+    print('packets_to_lose_local: ', packets_to_lose_local)
+
+    ID = 0
+    temp1 = []
+    temp2 = []
+    for j in range(0, len(fcis[i].timeschedule)):
+      for k in range(0, len(fcis[i].timeschedule[j])):
+        if ID  in packets_to_lose_local:
+          temp1.append(fcis[i].timeschedule[j][k])
+          temp2.append(fcis[i].times[j])
+
+    packets_to_lose.append(temp1)
+    times_to_lose.append(temp2)
+
+    '''
+    print('fcis[' + str(i) + '].times: ', fcis[i].times)
+    for j in range(0, len(fcis[i].timeschedule)):
+      print('fcis[' + str(i) + '].timeschedule.[' + str(j) + ']: ', fcis[i].timeschedule[j])
+    '''
+
+    fcis[i].clearTimesAndTimeschedule()
+
+    print('\n')
+
+  print('times_to_lose: ', times_to_lose)
+  print('packets_to_lose: ', packets_to_lose)
+
+  #global signals, controllers, tasks, datasets, switches, fcis, segments
+  signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
+  for i in range(0, len(segments)):
+    segments[i].occ = 0
+  times, time_schedule = OptimalWithLoss(fcis)
+
+
+
 
 
 # code for running the algorithm without the GUI
@@ -423,6 +528,8 @@ def ButtonOptimalWithLoss():
 
 # GUI architecture
 root = Tk()
+
+root.title("ECBS project")
 
 e = Entry(root, width = 10, fg='black', bg='white', borderwidth = 2)
 e.grid(row=0,column=1)

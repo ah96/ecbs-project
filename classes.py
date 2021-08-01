@@ -78,8 +78,12 @@ class FCI:
     self.hyperperiod = lcmm(periods)
   
   def schedule(self, times, timeschedule):
-    self.timeschedule = timeschedule
     self.times = times
+    self.timeschedule = timeschedule
+
+  def clearTimesAndTimeschedule(self):
+    self.times = []
+    self.timeschedule = []
 
 class Controller:
   def __init__(self, ID, tasks, sw):
