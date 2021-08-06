@@ -380,7 +380,11 @@ def ButtonOptimal():
 
 # Main part of the algorithm
 # Function that updates the packing schedule and content of all packages in each FCI
-def OptimalWithLoss(FCIs):
+def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indices):
+  print('times_to_lose: ', times_to_lose)
+  print('packets_to_lose: ', packets_to_lose)
+  print('packets_to_lose_indices: ', packets_to_lose_indices)
+
   times_global = []
   time_schedule_global = []
   global signals
@@ -401,6 +405,22 @@ def OptimalWithLoss(FCIs):
           # add dataset to the list
           ds_copy = copy.deepcopy(ds)
           sent.append(ds_copy)
+      # put lost package to be sent again
+      time_to_lose = time - 25
+      if time_to_lose in times_to_lose[i]:
+        # find index of time_to_lose in times_to_lose
+        index_to_lose = -1
+        for j in range(0, times_to_lose[i]):
+          if time_to_lose == times_to_lose[i][j]:
+            index_to_lose = j
+            break
+        packet_to_lose_local = packets_to_lose[i][index_to_lose]
+        for j in range(0, len(packet_to_lose_local.signals)):
+          found = False
+          for ds in sent:
+            if packet_to_lose_local.signals[j] in ds:
+              found = True
+              break
       # all possible packing type combinations
       list_of_package_types = packingtypes(sent)
       # all possible sets of packages
@@ -452,6 +472,8 @@ def ButtonOptimalWithLoss():
   packets_to_lose = []
   times_to_lose = []
 
+  packets_to_lose_indices = []
+
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
     original_num_of_packets = 0
@@ -459,15 +481,15 @@ def ButtonOptimalWithLoss():
     for j in range(0, len(fcis[i].timeschedule)):
       original_num_of_packets += len(fcis[i].timeschedule[j])
 
-    print('fcis[' + str(i) + '].original_num_of_packets: ', original_num_of_packets)
+    #print('fcis[' + str(i) + '].original_num_of_packets: ', original_num_of_packets)
 
     num_of_packets_to_lose = int(lossRate * original_num_of_packets)
-    print('fcis[' + str(i) + '].num_of_packets_to_lose: ', num_of_packets_to_lose)
+    #print('fcis[' + str(i) + '].num_of_packets_to_lose: ', num_of_packets_to_lose)
 
     new_num_of_packets = original_num_of_packets - num_of_packets_to_lose
-    print('fcis[' + str(i) + '].new_num_of_packets: ', new_num_of_packets)
+    #print('fcis[' + str(i) + '].new_num_of_packets: ', new_num_of_packets)
 
-    # choose which packets to lose by packet ID/index starting from 0
+    # choose which packets to lose by packet ID/index (in the FCI) starting from 0
     import random
     packets_to_lose_local = []
     for j in range(0, num_of_packets_to_lose):
@@ -476,7 +498,8 @@ def ButtonOptimalWithLoss():
         while n in packets_to_lose:
           n = random.randint(0, original_num_of_packets - 1)
       packets_to_lose_local.append(n)
-    print('packets_to_lose_local: ', packets_to_lose_local)
+    packets_to_lose_indices.append(packets_to_lose_local)
+    #print('packets_to_lose_local: ', packets_to_lose_local)
 
     ID = 0
     temp1 = []
@@ -486,6 +509,7 @@ def ButtonOptimalWithLoss():
         if ID  in packets_to_lose_local:
           temp1.append(fcis[i].timeschedule[j][k])
           temp2.append(fcis[i].times[j])
+        ID += 1
 
     packets_to_lose.append(temp1)
     times_to_lose.append(temp2)
@@ -500,14 +524,14 @@ def ButtonOptimalWithLoss():
 
     print('\n')
 
-  print('times_to_lose: ', times_to_lose)
-  print('packets_to_lose: ', packets_to_lose)
+  #print('times_to_lose: ', times_to_lose)
+  #print('packets_to_lose: ', packets_to_lose)
 
   #global signals, controllers, tasks, datasets, switches, fcis, segments
   signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
   for i in range(0, len(segments)):
     segments[i].occ = 0
-  times, time_schedule = OptimalWithLoss(fcis)
+  times, time_schedule = OptimalWithLoss(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices)
 
 
 
