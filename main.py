@@ -410,7 +410,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
       if time_to_lose in times_to_lose[i]:
         # find index of time_to_lose in times_to_lose
         index_to_lose = -1
-        for j in range(0, times_to_lose[i]):
+        for j in range(0, len(times_to_lose[i])):
           if time_to_lose == times_to_lose[i][j]:
             index_to_lose = j
             break
@@ -418,11 +418,18 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         for j in range(0, len(packet_to_lose_local.signals)):
           found = False
           for ds in sent:
-            if packet_to_lose_local.signals[j] in ds:
+            if packet_to_lose_local.signals[j] in ds.signals:
               found = True
               break
+          if found == False:
+            for ds in FCIs[i].datasets:
+              if packet_to_lose_local.signals[j] in ds.signals:
+                sent.append(copy.deepcopy(ds))
+                break
+      print('len(sent): ', len(sent))
       # all possible packing type combinations
       list_of_package_types = packingtypes(sent)
+      print('list_of_package_types: ', list_of_package_types)
       # all possible sets of packages
       lopackages = []
       # list of cost functions values for each set of packages
@@ -443,8 +450,11 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         cfuns.append(cost_fun(packages))
       # find set with minimal cost function value
       mini = cfuns.index(min(cfuns))
+      print('mini: ', mini)
       # list of pakets (type Package) that need to be sent in time moment "time"
+      print('lopackages: ', lopackages)
       best = lopackages[mini]
+      print('best: ', best)
       time_schedule.append(best)
     # assign package sending schedule to the FCI
     FCIs[i].schedule(times,time_schedule)
@@ -520,7 +530,7 @@ def ButtonOptimalWithLoss():
       print('fcis[' + str(i) + '].timeschedule.[' + str(j) + ']: ', fcis[i].timeschedule[j])
     '''
 
-    fcis[i].clearTimesAndTimeschedule()
+    #fcis[i].clearTimesAndTimeschedule()
 
     print('\n')
 
@@ -529,9 +539,11 @@ def ButtonOptimalWithLoss():
 
   #global signals, controllers, tasks, datasets, switches, fcis, segments
   signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
-  for i in range(0, len(segments)):
-    segments[i].occ = 0
+  #for i in range(0, len(segments)):
+  #  segments[i].occ = 0
   times, time_schedule = OptimalWithLoss(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices)
+  print('times: ', times)
+  print('time_schedule: ', time_schedule)
 
 
 
