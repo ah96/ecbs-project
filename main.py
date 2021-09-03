@@ -88,6 +88,11 @@ def Ref(FCIs):
     # assign package sending schedule to the FCI
     FCIs[i].schedule(times,time_schedule)
 
+from scipy.special import comb
+
+def nCr(n, r):
+  f = math.factorial
+  return f(n) / f(r) / f(n - r)
 
 # function that creates list of all combinations of packing given datasets ds
 def packingtypes(ds):
@@ -102,7 +107,7 @@ def packingtypes(ds):
     for c in itertools.combinations(ds, i):
       combinations.append(list(c))
   if len(ds)%2==0:
-    x = int(ncr(len(ds),int(len(ds)/2))/2)
+    x = int(nCr(len(ds),int(len(ds)/2))/2)
     del combinations[len(combinations)-x:len(combinations)]
   for l in combinations:
         lista = []
@@ -146,9 +151,11 @@ def BFD(pt):
   signals = []
   # all paths for packets
   paths = []
+  print('len(pt): ', len(pt))
   for k in range(0,len(pt)):
     signals_to_send = []
     # Do not send signals that are allowed to be missed
+    print('len(pt[k].signals): ', len(pt[k].signals))
     for i in range(0,len(pt[k].signals)):
       if(pt[k].signals[i].miss_left==0):
         signals_to_send.append(pt[k].signals[i])
@@ -157,11 +164,13 @@ def BFD(pt):
       else:
         # decrease the number of allowed misses if signal is not sent
         pt[k].signals[i].miss_left -= 1
+    print('signals_to_send: ', signals_to_send)
     signals+=signals_to_send
     paths.append(pt[k].path)
   # list of packages
   packages = []
   # create first package
+  print('len(signals): ', len(signals))
   if(len(signals) > 0):
     p=Package(paths)
     # list of all packages
@@ -200,6 +209,7 @@ def Optimal(FCIs):
       times += ds.ti
     times = sorted(times,reverse=False)
     times = list(dict.fromkeys(times))
+    print('times: ', times)
     time_schedule = []
     for time in times:
       # list of datasets sent in this time moment
@@ -211,6 +221,8 @@ def Optimal(FCIs):
           sent.append(ds)
       # all possible packing type combinations
       list_of_package_types = packingtypes(sent)
+      print('sent: ', sent)
+      print('list_of_package_types: ', list_of_package_types)
       # all possible sets of packages
       lopackages = []
       # list of cost functions values for each set of packages 
@@ -223,15 +235,20 @@ def Optimal(FCIs):
           signals[w].miss_left = temp[w]
         # list of packages for the specific type
         packages = []
+        print('package_type: ', package_type)
         for j in range(0, len(package_type)):
           # perform bin-packing
           subpackages = BFD(package_type[j])
+          print('subpackages', subpackages)
           packages += subpackages
         lopackages.append(packages)
         cfuns.append(cost_fun(packages))
       # find set with minimal cost function value
       mini = cfuns.index(min(cfuns))
+      #print('mini: ', mini)
       # list of pakets (type Package) that need to be sent in time moment "time"
+      print('lopackages: ', lopackages)
+      print('\n')
       best = lopackages[mini]
       time_schedule.append(best)
     # assign package sending schedule to the FCI
@@ -312,6 +329,9 @@ def exportResultsToExcel(fcis, segments):
   writer = pd.ExcelWriter(r'Results.xlsx', engine='openpyxl')
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
+    print('i: ', i)
+    print('len: ', len(fcis[i].timeschedule))
+    print('\n')
     content = [] # content to be written
     for j in range(0, len(fcis[i].timeschedule)):
       temp = [fcis[i].times[j]] # packing moments
@@ -405,6 +425,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           # add dataset to the list
           ds_copy = copy.deepcopy(ds)
           sent.append(ds_copy)
+      #print('len(sent) before: ', len(sent))
+      #print('sent before: ', sent)
       # put lost package to be sent again
       time_to_lose = time - 25
       if time_to_lose in times_to_lose[i]:
@@ -426,9 +448,11 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
               if packet_to_lose_local.signals[j] in ds.signals:
                 sent.append(copy.deepcopy(ds))
                 break
-      print('len(sent): ', len(sent))
+      print('len(sent) after: ', len(sent))
+      #print('sent after: ', sent)
       # all possible packing type combinations
       list_of_package_types = packingtypes(sent)
+      print('len(list_of_package_types): ', len(list_of_package_types))
       print('list_of_package_types: ', list_of_package_types)
       # all possible sets of packages
       lopackages = []
@@ -450,14 +474,16 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         cfuns.append(cost_fun(packages))
       # find set with minimal cost function value
       mini = cfuns.index(min(cfuns))
+      print('cfuns: ', cfuns)
       print('mini: ', mini)
       # list of pakets (type Package) that need to be sent in time moment "time"
       print('lopackages: ', lopackages)
       best = lopackages[mini]
-      print('best: ', best)
+      #print('best: ', best)
       time_schedule.append(best)
     # assign package sending schedule to the FCI
     FCIs[i].schedule(times,time_schedule)
+    print('\n')
 
     times_global.append(times)
     time_schedule_global.append(time_schedule)
