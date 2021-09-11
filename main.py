@@ -261,6 +261,7 @@ def calculateSegmentsOccupancy(FCIs):
   for fci in FCIs:
     # calculate num. of times the calculation will performed (num. of times the FCIs packing behaviour in its hyperperiod will be repeated)
     N = math.floor(execTime / fci.hyperperiod)
+    print('N: ', N)
     # pl - packet list in one time moment
     for pl in fci.timeschedule:
       # going through packets in the packet list
@@ -434,12 +435,12 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         # unpacking
         #print('packet_lost.signals: ', packet_lost.signals)
         #print('\n')
-        signals_to_send = packet_lost.signals
+        signals_to_send_local = packet_lost.signals
         for k in range(0, len(packets_originally_sent)):
           for l in range(0, len(packets_originally_sent[k].signals)):
-            if packets_originally_sent[k].signals[l] not in signals_to_send:
-              signals_to_send.append(packets_originally_sent[k].signals[l])
-        print('signals_to_send: ', signals_to_send)
+            if packets_originally_sent[k].signals[l] not in signals_to_send_local:
+              signals_to_send_local.append(packets_originally_sent[k].signals[l])
+        print('signals_to_send_local: ', signals_to_send_local)
         print('\n')
 
         # part of the code from the original Optimal() function that does packing for one time moment
@@ -447,24 +448,25 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         # list of datasets sent in this time moment
         sent = []
         indices_of_found_dataset_in_datasets_list = []
-        for k in range(0, len(signals_to_send)):
+        for k in range(0, len(signals_to_send_local)):
           for l in range(0, len(datasets)):
             # if signal is in that dataset
-            if signals_to_send[k] in datasets[l].signals:
+            if signals_to_send_local[k] in datasets[l].signals:
               if l not in indices_of_found_dataset_in_datasets_list:
                 indices_of_found_dataset_in_datasets_list.append(l)
                 ds_new = copy.deepcopy(datasets[l])
-                ds_new.signals = [signals_to_send[k]]
+                ds_new.signals = [signals_to_send_local[k]]
                 sent.append(ds_new)
               else:
                 index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
-                sent[index_of_dataset].signals.append(signals_to_send[k])
+                sent[index_of_dataset].signals.append(signals_to_send_local[k])
 
         print('sent: ', sent)
         print('\n')
 
         # all possible packing type combinations
         list_of_package_types = packingtypes(sent)
+        print('list_of_package_types: ', list_of_package_types)
         # all possible sets of packages
         lopackages = []
         # list of cost functions values for each set of packages
@@ -480,6 +482,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           for h in range(0, len(package_type)):
             # perform bin-packing
             subpackages = BFD(package_type[h])
+            print('subpackages: ', subpackages)
             packages += subpackages
           lopackages.append(packages)
           cfuns.append(cost_fun(packages))
@@ -640,6 +643,8 @@ def ButtonOptimalWithLoss():
   print('packets_to_lose_indices: ', packets_to_lose_indices)
   print('\n')
   #'''
+
+  print('TEST: ', packingtypes([1,2,3]))
 
   '''
   print('times_new: ', times_new)

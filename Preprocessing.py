@@ -32,7 +32,8 @@ def load_signals():
 	signals = []
 	# Fill the signals list
 	for i in range(0, len(signals_temp)):
-		signals.append(Signal(i+1, signals_temp[i][0], signals_temp[i][1]))
+		#signals.append(Signal(i+1, signals_temp[i][0], signals_temp[i][1]))
+		signals.append(Signal(i + 1, 0, signals_temp[i][1]))
 
 
 	return signals
