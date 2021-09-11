@@ -252,7 +252,10 @@ def calculateSegmentsOccupancy(FCIs):
   global segments
   # set occupancy of all segments to zero
   for i in range(0,len(segments)):
+    #print('segments[i].occ: ', segments[i].occ)
     segments[i].occ=0
+    #print('segments[i].occ: ', segments[i].occ)
+    #print('\n')
 
   # get the execution time from the GUI input
   execTime = int(e.get())
@@ -261,20 +264,24 @@ def calculateSegmentsOccupancy(FCIs):
   for fci in FCIs:
     # calculate num. of times the calculation will performed (num. of times the FCIs packing behaviour in its hyperperiod will be repeated)
     N = math.floor(execTime / fci.hyperperiod)
-    print('N: ', N)
+    #print('N: ', N)
     # pl - packet list in one time moment
     for pl in fci.timeschedule:
+      print('len(pl): ', len(pl))
       # going through packets in the packet list
       for p in pl:
         segs = []
         # exclude duplicate segments for packet p - provjeriti validnost, mozda ne treba duplikate iskljucivati ako se paket salje kroz vise pathova
+        print('len(p.paths): ', len(p.paths))
         for path in p.paths:
+          print('len(path): ',len(path))
           for segment in path:
             if(not (segment in segs)):
               segs.append(segment)
         for s in segs:
           # the same occupancy will be generated N times
           s.occupancy(N*p.size)
+    print('\n')
 
     # calculate network occupancy in time moments between the N-multiple of the fci hyperperiod and the execution time
     Sum = N * fci.hyperperiod + fci.times[0]
@@ -346,6 +353,7 @@ def exportResultsToExcel(fcis, segments, loss=False):
   content = []
   suma = 0
   for i in range(0, len(segments)):
+    print('segments[i].occ: ', segments[i].occ)
     temp = ['Segment ' + str(i+1)]
     suma +=  segments[i].occ
     temp.append(segments[i].occ)  
@@ -396,8 +404,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   for i in range(0, len(FCIs)):
     print(str(i) + '. FCI:\n')
     print('times_to_lose[' + str(i) + ']: ', times_to_lose[i])
-    print('packets_to_lose[' + str(i) + ']: ', packets_to_lose[i])
-    print('FCIs[' + str(i) + '].times: ', FCIs[i].times)
+    #print('packets_to_lose[' + str(i) + ']: ', packets_to_lose[i])
+    #print('FCIs[' + str(i) + '].times: ', FCIs[i].times)
     print('\n')
 
     packet_lost_in_this_fci_index = 0
@@ -406,10 +414,10 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
     lost = False
 
     for j in range(0, len(FCIs[i].times)):
-      print('i: ', i)
-      print('j: ', j)
+      #print('i: ', i)
+      #print('j: ', j)
       print('FCIs[' + str(i) + '].times[' + str(j) + ']: ', FCIs[i].times[j])
-      print('\n')
+      #print('\n')
       # if critical packet was lost in previous time moment
       if lost == True:
         # time moment in which the packet was lost
@@ -425,7 +433,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         # find packets originally sent at this time moment
         packets_originally_sent = FCIs[i].timeschedule[j] # or packets_originally_sent = time_schedule_original[i][j]
         print('packets_originally_sent: ', packets_originally_sent)
-        print('\n')
+        #print('\n')
 
         # increase this variable
         packet_lost_in_this_fci_index += 1
@@ -440,8 +448,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           for l in range(0, len(packets_originally_sent[k].signals)):
             if packets_originally_sent[k].signals[l] not in signals_to_send_local:
               signals_to_send_local.append(packets_originally_sent[k].signals[l])
-        print('signals_to_send_local: ', signals_to_send_local)
-        print('\n')
+        #print('signals_to_send_local: ', signals_to_send_local)
+        #print('\n')
 
         # part of the code from the original Optimal() function that does packing for one time moment
         # getting datasets
@@ -461,12 +469,12 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
                 index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
                 sent[index_of_dataset].signals.append(signals_to_send_local[k])
 
-        print('sent: ', sent)
-        print('\n')
+        #print('sent: ', sent)
+        #print('\n')
 
         # all possible packing type combinations
         list_of_package_types = packingtypes(sent)
-        print('list_of_package_types: ', list_of_package_types)
+        #print('list_of_package_types: ', list_of_package_types)
         # all possible sets of packages
         lopackages = []
         # list of cost functions values for each set of packages
@@ -482,16 +490,16 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           for h in range(0, len(package_type)):
             # perform bin-packing
             subpackages = BFD(package_type[h])
-            print('subpackages: ', subpackages)
+            #print('subpackages: ', subpackages)
             packages += subpackages
           lopackages.append(packages)
           cfuns.append(cost_fun(packages))
         # find set with minimal cost function value
         mini = cfuns.index(min(cfuns))
-        print('mini: ', mini)
+        #print('mini: ', mini)
         # list of pakets (type Package) that need to be sent in time moment "time"
         best = lopackages[mini]
-        print('best: ', best)
+        #print('best: ', best)
 
         times_local_new.append(FCIs[i].times[j])
         time_schedule_local_new.append(best)
@@ -504,20 +512,22 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
 
       # if critical packet is lost in this time moment
       if FCIs[i].times[j] in times_to_lose[i]:
-        print('this time moment ' + str(FCIs[i].times[j]) + ' is a lost packet time, and it is a time ' + str(FCIs[i].times[j]) + ' in a list of lost packets times of this FCI ' + str(times_to_lose[i]))
-        print('\n')
+        #print('this time moment ' + str(FCIs[i].times[j]) + ' is a lost packet time, and it is a time ' + str(FCIs[i].times[j]) + ' in a list of lost packets times of this FCI ' + str(times_to_lose[i]))
+        #print('\n')
         lost = True
       # if critical packet is not lost in this time moment
       else:
-        print('this time moment ' + str(FCIs[i].times[j]) + ' is not a lost packet time')
-        print('\n')
+        #print('this time moment ' + str(FCIs[i].times[j]) + ' is not a lost packet time')
+        #print('\n')
         lost = False
+
+      print('\n')
 
     # ASSIGN A NEW PACKAGE SENDING SCHEDULE TO THE FCI
     FCIs[i].schedule(times_local_new, time_schedule_local_new)
 
-  times_global_new.append(times_local_new)
-  time_schedule_global_new.append(time_schedule_local_new)
+    times_global_new.append(times_local_new)
+    time_schedule_global_new.append(time_schedule_local_new)
 
   return times_global_new, time_schedule_global_new
 
@@ -607,14 +617,14 @@ def ButtonOptimalWithLoss():
     #print('\n')
 
   # print times, packets and packets' indices to lose
-  #'''
+  '''
   print('times_to_lose: ', times_to_lose)
   print('\n')
   print('packets_to_lose: ', packets_to_lose)
   print('\n')
   print('packets_to_lose_indices: ', packets_to_lose_indices)
   print('\n')
-  #'''
+  '''
 
   '''
   print('times_original: ', times_original)
@@ -638,13 +648,11 @@ def ButtonOptimalWithLoss():
   #'''
   print('times_to_lose: ', times_to_lose)
   print('\n')
-  print('packets_to_lose: ', packets_to_lose)
-  print('\n')
-  print('packets_to_lose_indices: ', packets_to_lose_indices)
-  print('\n')
+  #print('packets_to_lose: ', packets_to_lose)
+  #print('\n')
+  #print('packets_to_lose_indices: ', packets_to_lose_indices)
+  #print('\n')
   #'''
-
-  print('TEST: ', packingtypes([1,2,3]))
 
   '''
   print('times_new: ', times_new)
@@ -652,6 +660,9 @@ def ButtonOptimalWithLoss():
   print('time_schedule_new: ', time_schedule_new)
   print('\n')
   '''
+
+  #print('TEST: ', packingtypes([1,2,3]))
+
 
 # code for running the algorithm without the GUI
 # MAIN
