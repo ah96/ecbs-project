@@ -311,9 +311,12 @@ def find_max_list_len(lista):
     return max(list_len)
 
 # function that writes results to the Excel
-def exportResultsToExcel(fcis, segments):
+def exportResultsToExcel(fcis, segments, loss=False):
   # create Results.xslx Excel file
-  writer = pd.ExcelWriter(r'Results.xlsx', engine='openpyxl')
+  if loss == False:
+    writer = pd.ExcelWriter(r'Results.xlsx', engine='openpyxl')
+  else:
+    writer = pd.ExcelWriter(r'Results_with_loss.xlsx', engine='openpyxl')
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
     content = [] # content to be written
@@ -384,95 +387,136 @@ def ButtonOptimal():
 
 # Main part of the algorithm
 # Function that updates the packing schedule and content of all packages in each FCI
-def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indices):
-  #print('times_to_lose: ', times_to_lose)
-  #print('packets_to_lose: ', packets_to_lose)
-  #print('packets_to_lose_indices: ', packets_to_lose_indices)
-
-  times_global = []
-  time_schedule_global = []
+def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indices, times_original, time_schedule_original, datasets):
+  times_global_new = []
+  time_schedule_global_new = []
   global signals
+
   for i in range(0, len(FCIs)):
-    # package creation times
-    times = []
-    for ds in FCIs[i].datasets:
-      times += ds.ti
-    times = sorted(times,reverse=False)
-    times = list(dict.fromkeys(times))
-    time_schedule = []
-    for time in times:
-      # list of datasets sent in this time moment
-      sent = []
-      for ds in FCIs[i].datasets:
-        # check if dataset is sent in this time moment
-        if time in ds.ti:
-          # add dataset to the list
-          ds_copy = copy.deepcopy(ds)
-          sent.append(ds_copy)
-      #print('len(sent) before: ', len(sent))
-      #print('sent before: ', sent)
-      # put lost package to be sent again
-      time_to_lose = time - 25
-      if time_to_lose in times_to_lose[i]:
-        # find index of time_to_lose in times_to_lose
-        index_to_lose = -1
-        for j in range(0, len(times_to_lose[i])):
-          if time_to_lose == times_to_lose[i][j]:
-            index_to_lose = j
-            break
-        packet_to_lose_local = packets_to_lose[i][index_to_lose]
-        for j in range(0, len(packet_to_lose_local.signals)):
-          found = False
-          for ds in sent:
-            if packet_to_lose_local.signals[j] in ds.signals:
-              found = True
-              break
-          if found == False:
-            for ds in FCIs[i].datasets:
-              if packet_to_lose_local.signals[j] in ds.signals:
-                sent.append(copy.deepcopy(ds))
-                break
-      #print('len(sent) after: ', len(sent))
-      #print('sent after: ', sent)
-      # all possible packing type combinations
-      list_of_package_types = packingtypes(sent)
-      #print('len(list_of_package_types): ', len(list_of_package_types))
-      #print('list_of_package_types: ', list_of_package_types)
-      # all possible sets of packages
-      lopackages = []
-      # list of cost functions values for each set of packages
-      cfuns = []
-      temp = []
-      for w in range(0, len(signals)):
-        temp.append(signals[w].miss_left)
-      for package_type in list_of_package_types:
-        for w in range(0, len(signals)):
-          signals[w].miss_left = temp[w]
-        # list of packages for the specific type
-        packages = []
-        for j in range(0, len(package_type)):
-          # perform bin-packing
-          subpackages = BFD(package_type[j])
-          packages += subpackages
-        lopackages.append(packages)
-        cfuns.append(cost_fun(packages))
-      # find set with minimal cost function value
-      mini = cfuns.index(min(cfuns))
-      #print('cfuns: ', cfuns)
-      #print('mini: ', mini)
-      # list of pakets (type Package) that need to be sent in time moment "time"
-      #print('lopackages: ', lopackages)
-      best = lopackages[mini]
-      #print('best: ', best)
-      time_schedule.append(best)
-    # assign package sending schedule to the FCI
-    FCIs[i].schedule(times,time_schedule)
+    print(str(i) + '. FCI:\n')
+    print('times_to_lose[' + str(i) + ']: ', times_to_lose[i])
+    print('packets_to_lose[' + str(i) + ']: ', packets_to_lose[i])
+    print('FCIs[' + str(i) + '].times: ', FCIs[i].times)
     print('\n')
 
-    times_global.append(times)
-    time_schedule_global.append(time_schedule)
+    packet_lost_in_this_fci_index = 0
+    times_local_new = []
+    time_schedule_local_new = []
+    lost = False
 
-  return times_global, time_schedule_global
+    for j in range(0, len(FCIs[i].times)):
+      print('i: ', i)
+      print('j: ', j)
+      print('FCIs[' + str(i) + '].times[' + str(j) + ']: ', FCIs[i].times[j])
+      print('\n')
+      # if critical packet was lost in previous time moment
+      if lost == True:
+        # time moment in which the packet was lost
+        time_moment = FCIs[i].times[j-1] # or time_moment = times_to_lose[packet_lost_in_this_fci_index]
+        print('time_moment of a lost packet: ', time_moment)
+        #print('\n')
+
+        # packet that is lost
+        packet_lost = packets_to_lose[i][packet_lost_in_this_fci_index]
+        print('packet_lost: ', packet_lost)
+        #print('\n')
+
+        # find packets originally sent at this time moment
+        packets_originally_sent = FCIs[i].timeschedule[j] # or packets_originally_sent = time_schedule_original[i][j]
+        print('packets_originally_sent: ', packets_originally_sent)
+        print('\n')
+
+        # increase this variable
+        packet_lost_in_this_fci_index += 1
+
+        lost = False
+
+        # unpacking
+        #print('packet_lost.signals: ', packet_lost.signals)
+        #print('\n')
+        signals_to_send = packet_lost.signals
+        for k in range(0, len(packets_originally_sent)):
+          for l in range(0, len(packets_originally_sent[k].signals)):
+            if packets_originally_sent[k].signals[l] not in signals_to_send:
+              signals_to_send.append(packets_originally_sent[k].signals[l])
+        print('signals_to_send: ', signals_to_send)
+        print('\n')
+
+        # part of the code from the original Optimal() function that does packing for one time moment
+        # getting datasets
+        # list of datasets sent in this time moment
+        sent = []
+        indices_of_found_dataset_in_datasets_list = []
+        for k in range(0, len(signals_to_send)):
+          for l in range(0, len(datasets)):
+            # if signal is in that dataset
+            if signals_to_send[k] in datasets[l].signals:
+              if l not in indices_of_found_dataset_in_datasets_list:
+                indices_of_found_dataset_in_datasets_list.append(l)
+                ds_new = copy.deepcopy(datasets[l])
+                ds_new.signals = [signals_to_send[k]]
+                sent.append(ds_new)
+              else:
+                index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
+                sent[index_of_dataset].signals.append(signals_to_send[k])
+
+        print('sent: ', sent)
+        print('\n')
+
+        # all possible packing type combinations
+        list_of_package_types = packingtypes(sent)
+        # all possible sets of packages
+        lopackages = []
+        # list of cost functions values for each set of packages
+        cfuns = []
+        temp = []
+        for w in range(0, len(signals)):
+          temp.append(signals[w].miss_left)
+        for package_type in list_of_package_types:
+          for w in range(0, len(signals)):
+            signals[w].miss_left = temp[w]
+          # list of packages for the specific type
+          packages = []
+          for h in range(0, len(package_type)):
+            # perform bin-packing
+            subpackages = BFD(package_type[h])
+            packages += subpackages
+          lopackages.append(packages)
+          cfuns.append(cost_fun(packages))
+        # find set with minimal cost function value
+        mini = cfuns.index(min(cfuns))
+        print('mini: ', mini)
+        # list of pakets (type Package) that need to be sent in time moment "time"
+        best = lopackages[mini]
+        print('best: ', best)
+
+        times_local_new.append(FCIs[i].times[j])
+        time_schedule_local_new.append(best)
+
+      # if critical packet was not lost in previous time moment
+      else:
+        # just copy original timeschedule into a new one for this time moment
+        times_local_new.append(FCIs[i].times[j])
+        time_schedule_local_new.append(FCIs[i].timeschedule[j])
+
+      # if critical packet is lost in this time moment
+      if FCIs[i].times[j] in times_to_lose[i]:
+        print('this time moment ' + str(FCIs[i].times[j]) + ' is a lost packet time, and it is a time ' + str(FCIs[i].times[j]) + ' in a list of lost packets times of this FCI ' + str(times_to_lose[i]))
+        print('\n')
+        lost = True
+      # if critical packet is not lost in this time moment
+      else:
+        print('this time moment ' + str(FCIs[i].times[j]) + ' is not a lost packet time')
+        print('\n')
+        lost = False
+
+    # ASSIGN A NEW PACKAGE SENDING SCHEDULE TO THE FCI
+    FCIs[i].schedule(times_local_new, time_schedule_local_new)
+
+  times_global_new.append(times_local_new)
+  time_schedule_global_new.append(time_schedule_local_new)
+
+  return times_global_new, time_schedule_global_new
 
 
 
@@ -487,12 +531,19 @@ def ButtonOptimalWithLoss():
   # call the optimal before losses
   times, time_schedule = Optimal(fcis)
 
+  #calculateSegmentsOccupancy(fcis)
+  #exportResultsToExcel(fcis, segments)
+
   # get the loss rate
   lossRate = float(eLossRate.get()) / 100
   print('lossRate: ', lossRate)
+  print('\n')
 
+  # times in which pakcets are lost
   times_to_lose = []
+  # classes' objects to lose
   packets_to_lose = []
+  # indices with respect to the order of the packets in the FCI
   packets_to_lose_indices = []
 
   # loop that goes through the FCIs
@@ -553,27 +604,49 @@ def ButtonOptimalWithLoss():
     #print('\n')
 
   # print times, packets and packets' indices to lose
-  '''
+  #'''
   print('times_to_lose: ', times_to_lose)
   print('\n')
   print('packets_to_lose: ', packets_to_lose)
   print('\n')
   print('packets_to_lose_indices: ', packets_to_lose_indices)
   print('\n')
-  '''
+  #'''
 
   '''
+  print('times_original: ', times_original)
+  print('\n')
+  print('time_schedule_original: ', time_schedule_original)
+  print('\n')
+  '''
+
+  #'''
   #global signals, controllers, tasks, datasets, switches, fcis, segments
-  signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
+  #signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
   for i in range(0, len(segments)):
     segments[i].occ = 0
-  times, time_schedule = OptimalWithLoss(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices)
-  print('times: ', times)
-  print('time_schedule: ', time_schedule)
+  times_new, time_schedule_new = OptimalWithLoss(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices, times, time_schedule, datasets)
+  #'''
+
+  calculateSegmentsOccupancy(fcis)
+  exportResultsToExcel(fcis, segments, True)
+
+  # print times, packets and packets' indices to lose
+  #'''
+  print('times_to_lose: ', times_to_lose)
+  print('\n')
+  print('packets_to_lose: ', packets_to_lose)
+  print('\n')
+  print('packets_to_lose_indices: ', packets_to_lose_indices)
+  print('\n')
+  #'''
+
   '''
-
-
-
+  print('times_new: ', times_new)
+  print('\n')
+  print('time_schedule_new: ', time_schedule_new)
+  print('\n')
+  '''
 
 # code for running the algorithm without the GUI
 # MAIN
