@@ -459,7 +459,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         for k in range(0, len(signals_to_send_local)):
           for l in range(0, len(datasets)):
             # if signal is in that dataset
-            if signals_to_send_local[k] in datasets[l].signals:
+            if (signals_to_send_local[k] in datasets[l].signals) and datasets[l].FCI == FCIs[i]:
               if l not in indices_of_found_dataset_in_datasets_list:
                 indices_of_found_dataset_in_datasets_list.append(l)
                 ds_new = copy.deepcopy(datasets[l])
