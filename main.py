@@ -407,6 +407,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   num_of_new_packets = 0
   sum_of_sizes_of_new_packets = 0
 
+  sum_of_cfuns = 0
+
   for i in range(0, len(FCIs)):
     print(str(i) + '. FCI:\n')
     print('times_to_lose[' + str(i) + ']: ', times_to_lose[i])
@@ -530,6 +532,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         # list of pakets (type Package) that need to be sent in time moment "time"
         best = lopackages[mini]
 
+        sum_of_cfuns += cfuns[mini]
+
         print('num_of_new_datasets: ', len(sent))
         print('\n')
         print('new_datasets: ', sent)
@@ -617,6 +621,9 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   print('sum_of_sizes_of_original_packets: ', sum_of_sizes_of_original_packets)
   print('num_of_new_packets: ', num_of_new_packets)
   print('sum_of_sizes_of_new_packets: ', sum_of_sizes_of_new_packets)
+  print('\n')
+
+  print('sum_of_cfuns: ', sum_of_cfuns)
   print('\n')
 
   print("Reading timeschedule global variables:")
