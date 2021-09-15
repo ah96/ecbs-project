@@ -270,6 +270,9 @@ def calculateSegmentsOccupancy(FCIs):
 
   for i in range(0, len(segments)):
     print('segments[' + str(i) + '].occ:', segments[i].occ)
+  print('\n')
+
+  counter = 0
 
   # loop that goes through all FCIs and calculates occupancy
   for fci in FCIs:
@@ -293,9 +296,39 @@ def calculateSegmentsOccupancy(FCIs):
               num_of_traversed_segments += 1
         for s in segs:
           # the same occupancy will be generated N times
+          occ_before = s.occ
           s.occupancy(N*p.size)
+          occ_after = s.occ
+          occ_diff = occ_after - occ_before
+          if occ_diff != N*p.size or s not in segments:
+            print('Anomaly detected!!!!')
           total_occ += N*p.size
+
+          if fci.ID == 1 and counter < 10:
+            print('fci_' + str(fci.ID) + ':')
+            sum_of_occ = 0
+            for i in range(0, len(segments)):
+              print('segments[' + str(i) + '].occ:', segments[i].occ)
+              sum_of_occ += segments[i].occ
+            print('sum_of_occ: ', sum_of_occ)
+            print('total_occ: ', total_occ)
+            print('N*p.size: ', N*p.size)
+            print('s.ID: ', s.ID)
+            print('\n')
+            counter += 1
+
+          #print('total_occ: ', total_occ)
     #print('\n')
+
+    if fci.ID == 1:
+      print('fci_' + str(fci.ID) + ':')
+      sum_of_occ = 0
+      for i in range(0, len(segments)):
+        print('segments[' + str(i) + '].occ:', segments[i].occ)
+        sum_of_occ += segments[i].occ
+      print('sum_of_occ: ', sum_of_occ)
+      print('total_occ: ', total_occ)
+      print('\n')
 
     # calculate network occupancy in time moments between the N-multiple of the fci hyperperiod and the execution time
     Sum = N * fci.hyperperiod + fci.times[0]
@@ -311,22 +344,37 @@ def calculateSegmentsOccupancy(FCIs):
               segs.append(segment)
               num_of_traversed_segments += 1
         for s in segs:
+          occ_before = s.occ
           s.occupancy(p.size)
           total_occ += p.size
+          occ_after = s.occ
+          occ_diff = occ_after - occ_before
+          if occ_diff != p.size or s not in segments:
+            print('Anomaly detected!!!!')
       Sum += fci.times[i]
       i += 1
 
+    print('fci_' + str(fci.ID) + ':')
+    sum_of_occ = 0
+    for i in range(0, len(segments)):
+      print('segments[' + str(i) + '].occ:', segments[i].occ)
+      sum_of_occ += segments[i].occ
+    print('sum_of_occ: ', sum_of_occ)
+    print('total_occ: ', total_occ)
+    print('\n')
+
+
+  print('Total:')
   sum_of_occ = 0
   for i in range(0, len(segments)):
     print('segments[' + str(i) + '].occ:', segments[i].occ)
     sum_of_occ += segments[i].occ
-      
   print('sum_of_occ: ', sum_of_occ)
-
+  print('total_occ: ', total_occ)
   print('num_of_paths: ', num_of_paths)
   print('num_of_traversed_segments: ', num_of_traversed_segments)
-  print('total_occ: ', total_occ)
   print('\n')
+
 
 # calculate total network occupancy as the sum of the network occupancy of all segments
 def networkOccupancy(segments):
@@ -440,11 +488,11 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   sum_of_cfuns_new = 0
 
   for i in range(0, len(FCIs)):
-    print(str(i) + '. FCI:\n')
-    print('times_to_lose[' + str(i) + ']: ', times_to_lose[i])
+    #print(str(i) + '. FCI:\n')
+    #print('times_to_lose[' + str(i) + ']: ', times_to_lose[i])
     #print('packets_to_lose[' + str(i) + ']: ', packets_to_lose[i])
     #print('FCIs[' + str(i) + '].times: ', FCIs[i].times)
-    print('\n')
+    #print('\n')
 
     packet_lost_in_this_fci_index = 0
     times_local_new = []
@@ -454,7 +502,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
     for j in range(0, len(FCIs[i].times)):
       #print('i: ', i)
       #print('j: ', j)
-      print('FCIs[' + str(i) + '].times[' + str(j) + ']: ', FCIs[i].times[j])
+      #print('FCIs[' + str(i) + '].times[' + str(j) + ']: ', FCIs[i].times[j])
       #print('\n')
 
       # calculate number and sum of sizes of original packets
@@ -466,38 +514,38 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
       if lost == True:
         # time moment in which the packet was lost
         time_moment = FCIs[i].times[j-1] # or time_moment = times_to_lose[packet_lost_in_this_fci_index]
-        print('time_moment of a lost packet: ', time_moment)
-        print('\n')
+        #print('time_moment of a lost packet: ', time_moment)
+        #print('\n')
 
         # packet that is lost
         packet_lost = packets_to_lose[i][packet_lost_in_this_fci_index]
-        print('packet_lost: ', packet_lost)
-        print('\n')
-        print('packet_lost.period: ', packet_lost.period)
-        print('\n')
+        #print('packet_lost: ', packet_lost)
+        #print('\n')
+        #print('packet_lost.period: ', packet_lost.period)
+        #print('\n')
         signals_ID = []
         for signal in packet_lost.signals:
           signals_ID.append(signal.ID)
-        print('signals_IDs_in_packet_lost: ', signals_ID)
-        print('\n')
+        #print('signals_IDs_in_packet_lost: ', signals_ID)
+        #print('\n')
 
         # find packets originally sent at this time moment
         packets_originally_sent = FCIs[i].timeschedule[j] # or packets_originally_sent = time_schedule_original[i][j]
-        print('packets_originally_sent: ', packets_originally_sent)
-        print('\n')
+        #print('packets_originally_sent: ', packets_originally_sent)
+        #print('\n')
         periods_ = []
         for packet in packets_originally_sent:
           periods_.append(packet.period)
-        print('periods_of_packets_originally_sent: ', periods_)
-        print('\n')
+        #print('periods_of_packets_originally_sent: ', periods_)
+        #print('\n')
         signals_ID = []
         for packet in packets_originally_sent:
           list_temp = []
           for signal in packet.signals:
             list_temp.append(signal.ID)
           signals_ID.append(list_temp)
-        print('signals_IDs_in_packets_originally_sent: ', signals_ID)
-        print('\n')
+        #print('signals_IDs_in_packets_originally_sent: ', signals_ID)
+        #print('\n')
 
         # increase this variable
         packet_lost_in_this_fci_index += 1
@@ -564,22 +612,26 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
 
         sum_of_cfuns_new += cfuns[mini]
 
+        '''
         print('num_of_new_datasets: ', len(sent))
         print('\n')
         print('new_datasets: ', sent)
         print('\n')
+        '''
         sent_ID = []
         for ds in sent:
           list_temp = []
           for signal in ds.signals:
             list_temp.append(signal.ID)
           sent_ID.append(list_temp)
+        '''    
         print('signals_in_new_datasets: ', sent_ID)
         print('\n')
         print('list_of_package_types: ', list_of_package_types)
         print('\n')
         print('all possible sets of packages: ', lopackages)
         print('\n')
+        '''
         sent_ID_sets = []
         sent_sizes = []
         for package_set in lopackages:
@@ -593,6 +645,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
             sent_ID.append(list_temp)
           sent_ID_sets.append(sent_ID)
           sent_sizes.append(sent_size)
+        '''    
         print('signals in all possible sets of packages: ', sent_ID_sets)
         print('\n')
         print('package sizes in all possible sets of packages: ', sent_sizes)
@@ -603,6 +656,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         print('\n')
         print('new_packets_sent: ', best)
         print('\n')
+        '''
 
         signals_in_sent_packets = []
         for packet in best:
@@ -610,8 +664,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           for signal in packet.signals:
             list_temp.append(signal.ID)
           signals_in_sent_packets.append(list_temp)
-        print('signals_in_sent_packets: ', signals_in_sent_packets)
-        print('\n')
+        #print('signals_in_sent_packets: ', signals_in_sent_packets)
+        #print('\n')
 
         times_local_new.append(FCIs[i].times[j])
         time_schedule_local_new.append(best)
@@ -633,7 +687,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         #print('\n')
         lost = False
 
-      print('\n\n\n')
+      #print('\n\n\n')
 
     # calculate number and sum of sizes of new packets
     for j in range(0, len(time_schedule_local_new)):
