@@ -12,6 +12,8 @@ from functools import reduce
 
 from tkinter import *
 
+segments_occupancies = [0.0] * 13
+
 MAX_PACKAGE_SIZE = 1500
 
 # different methods for calculating number of combinations - give same results
@@ -303,6 +305,7 @@ def calculateSegmentsOccupancy(FCIs):
           if occ_diff != N*p.size or s not in segments:
             print('Anomaly detected!!!!')
           total_occ += N*p.size
+          segments_occupancies[s.ID - 1] += N*p.size
 
           if fci.ID == 1 and counter < 10:
             print('fci_' + str(fci.ID) + ':')
@@ -347,6 +350,7 @@ def calculateSegmentsOccupancy(FCIs):
           occ_before = s.occ
           s.occupancy(p.size)
           total_occ += p.size
+          segments_occupancies[s.ID - 1] += p.size
           occ_after = s.occ
           occ_diff = occ_after - occ_before
           if occ_diff != p.size or s not in segments:
@@ -433,8 +437,17 @@ def exportResultsToExcel(fcis, loss=False):
   for i in range(0, len(segments)):
     #print('segments[i].occ: ', segments[i].occ)
     temp = ['Segment ' + str(i+1)]
-    suma +=  segments[i].occ
-    temp.append(segments[i].occ)  
+
+    if loss == False:
+      print("Usao u False")
+      suma +=  segments[i].occ
+      temp.append(segments[i].occ)
+
+    else:
+      print("Usao u True")
+      suma += segments_occupancies[i]
+      temp.append(segments_occupancies[i])
+
     content.append(temp)
   content.append(['Total network occupancy', suma])
   df = pd.DataFrame(content)
@@ -839,7 +852,7 @@ def ButtonOptimalWithLoss():
   Len = 10 - len(str(networkOccupancy(segments))) - 1
   spaces = str(' ') * Len
   e1.insert(0, str(networkOccupancy(segments)) + spaces + 'B')
-  exportResultsToExcel(fcis, loss=True)
+  exportResultsToExcel(fcis, True)
 
   # print times, packets and packets' indices to lose
   #'''
