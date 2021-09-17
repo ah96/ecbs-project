@@ -91,6 +91,14 @@ class Controller:
     self.tasks = tasks
     self.switch = sw
 
+  # Neda dodao operator poredjenja
+  # defines equal operator between instances of class Controller
+  def __eq__(self, other):
+    return self.ID == other.ID
+  # defines not equal operator between instances of class Controller
+  def __ne__(self, other):
+    return not self.__eq__(other)
+
 class Task:
   def __init__(self, ID, period, exec_time, dataset):
     self.ID = ID
@@ -105,7 +113,15 @@ class Switch:
     self.controllers = []
   
   def addController(self, c):
-    self.controllers.append(c)       
+    self.controllers.append(c)
+
+  # Neda dodao operator poredjenja
+  # defines equal operator between instances of class Switch
+  def __eq__(self, other):
+    return self.ID == other.ID
+  # defines not equal operator between instances of class Switch
+  def __ne__(self, other):
+    return not self.__eq__(other)
 
 class Signal:
   def __init__(self, ID, num_all_miss, size):

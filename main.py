@@ -12,7 +12,11 @@ from functools import reduce
 
 from tkinter import *
 
+import random
+
 segments_occupancies = [0.0] * 13
+
+occToSbtrct = [0] * 13
 
 MAX_PACKAGE_SIZE = 1500
 
@@ -490,7 +494,9 @@ def ButtonOptimal():
 def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indices, times_original, time_schedule_original, datasets):
   times_global_new = []
   time_schedule_global_new = []
-  global signals, segments
+
+  # Neda dodao switches u globalne
+  global signals, segments, switches
 
   num_of_original_packets = 0
   sum_of_sizes_of_original_packets = 0
@@ -536,6 +542,55 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         #print('\n')
         #print('packet_lost.period: ', packet_lost.period)
         #print('\n')
+
+        # Neda pisao kod
+
+        # find a path of the lost packet
+        lostPckgPath = []
+        f=0
+        for path in packet_lost.paths:
+          f+=1
+          print('path: ', f)
+          for segment in path:
+            print('segment: ', segment.ID)
+            if (not (segment in lostPckgPath)):
+              lostPckgPath.append(segment)
+
+        print('lostPckgPath: ', lostPckgPath)
+
+        # extract a switch-tree from the path
+        switchPath = []
+        for sgmnt in lostPckgPath:
+          for swtch in switches:
+            if ( (swtch not in switchPath) and ((type(swtch) == type(sgmnt.node1) and swtch == sgmnt.node1) or (type(swtch) == type(sgmnt.node2) and swtch == sgmnt.node2) ) ):
+              switchPath.append(swtch)
+
+        print('switchPath: ', switchPath)
+        # select random switch to drop a packet
+
+        swtchToDropPckg = switchPath[random.randint(0,len(switchPath)-1)]
+        print('switch: ', swtchToDropPckg.ID)
+
+        # reduce the occupancy of segments after swtchToDropPckg
+        drop = 0
+        for swtchLoc in switchPath:
+          if(swtchLoc == swtchToDropPckg):
+            drop = 1
+            print('Drop found')
+        if (drop):
+          for seg in lostPckgPath:
+            if ( type(seg.node2) == type(seg.node1) and seg.node1 == swtchLoc ):
+              print('seg btw sw')
+              occToSbtrct[seg.ID-1] += packet_lost.size
+            for cntrl in swtchLoc.controllers:
+              if ( (type(cntrl) == type(seg.node1) and cntrl == seg.node1) or (type(cntrl) == type(seg.node2) and cntrl == seg.node2)  ):
+                print('seg with cont')
+                occToSbtrct[seg.ID - 1] += packet_lost.size
+
+        print('occToSbtrct: ', occToSbtrct)
+
+        # kraj Neda koda
+
         signals_ID = []
         for signal in packet_lost.signals:
           signals_ID.append(signal.ID)
@@ -784,7 +839,6 @@ def ButtonOptimalWithLoss():
     #print('fcis[' + str(i) + '].new_num_of_packets: ', new_num_of_packets)
 
     # choose which packets to lose in the current FCI by packet ID/index (in the FCI) starting from 0
-    import random
     packets_to_lose_indices_local = []
     for j in range(0, num_of_packets_to_lose):
       # n - packet ID in the FCI
