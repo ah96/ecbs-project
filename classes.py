@@ -41,6 +41,7 @@ class Dataset:
   def __init__(self, period, signals):
     self.period = period
     self.signals = signals
+    self.path = []
     
   def addFCI(self, FCI):
     self.FCI = FCI

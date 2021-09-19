@@ -257,6 +257,91 @@ def createPaths(datasets, segments, switches):
 		datasets[i].addPath(p)
 
 
+# Python class for printing all paths from source to destination
+from collections import defaultdict
+
+# This class represents a directed graph using adjacent list representation
+class Graph:
+	def __init__(self, vertices):
+		# No. of vertices
+		self.V = vertices
+
+		# defualt dictionary to store graph
+		self.graph = defaultdict(list)
+
+		# create a list to store paths
+		self.path = []
+
+		self.found = False
+
+	# function to add an edge to graph
+	def addEdge(self, u, v):
+		self.graph[u].append(v)
+
+	'''
+	A recursive function to print all paths from 'u' to 'd'.
+	visited[] keeps track of vertices in current path.
+	path[] stores actual vertices and path_index is current index in path[].
+	'''
+	def printAllPathsUtil(self, u, d, visited):
+		#print('u = ', u)
+		#print('d = ', d)
+		# Mart the current node as visited and store in path
+		visited[u - 1] = True
+		self.path.append(u)
+
+		#print('visited: ', visited)
+		#print('path: ', self.path)
+
+
+		# if currennt vertex is same as destination,
+		# then print current path
+		if u == d:
+			self.found = True
+			#print('self.path: ', self.path)
+			#return
+		else:
+			# if current vertex is not destination
+			# recur for all vertices adjacent to this vertex
+			for i in self.graph[u]:
+				#print('i = ', i)
+				#print('u = ', u)
+				#print('d = ', d)
+				#print('visited[i - 1] = ', visited[i-1])
+				if visited[i - 1] ==  False:
+					#print('\n')
+					self.printAllPathsUtil(i, d, visited)
+					if self.found == True:
+						return
+				#print('\n')
+
+		#print('self.found: ', self.found)
+		if self.found == True:
+			return
+		# remove current vertex from path[] and mark it as unvisited
+		if self.found == False:
+			#print('brisanje')
+			self.path.pop()
+			visited[u-1] = False
+
+	# print all paths from 's' to 'd'
+	def printAllPaths(self, s, d):
+		#print('s = ', s)
+		#print('d = ', d)
+		# mark all vertices as not visited
+		visited = [False] * (self.V)
+		#print('visited: ', visited)
+		#print('\n')
+
+		# create a list to store paths
+		self.path = []
+
+		# call the recursive helper func. to print all paths
+		self.printAllPathsUtil(s, d, visited)
+		#print('self.path.end = ', self.path)
+		return self.path
+
+
 # function that initializes network segments
 def load_segments(controllers, switches, fcis):
 	segments = []
@@ -318,6 +403,105 @@ def load_segments(controllers, switches, fcis):
 	return segments
 
 
+# function that creates paths to controllers in datasets
+def createPathsNew(datasets, segments, switches):
+	for i in range(0, len(datasets)):
+		p = []
+		p1 = []
+
+		# Find the starting switch in the path
+		for j in range(0, len(switches)):
+			if (datasets[i].FCI.ID in switches[j].FCIs):
+				break
+		nodeFirst = switches[j]
+
+		# Find the final switch in the path
+		for j in range(0, len(switches)):
+			if (datasets[i].controller.ID in switches[j].controllers):
+				break
+		nodeLast = switches[j]
+
+		# Now the part of the path from the last switch to the controller needs to be found.
+		contLast = datasets[i].controller
+		nodeLocal = contLast
+		p_local = []
+		j = 0
+		while (j < 50):
+			if (nodeLocal.ID == nodeLast.ID and type(nodeLocal) == type(nodeLast)):
+				break
+			for k in range(0, len(segments)):
+				if (segments[k].node2.ID == nodeLocal.ID and type(segments[k].node2) == type(nodeLocal)) or (segments[k].node1.ID == nodeLocal.ID and type(segments[k].node1) == type(nodeLocal)):
+					p_local.append(segments[k])
+					nodeLocal = segments[k].node1
+					break
+			j+=1
+
+		'''
+		print('contLast.ID = ', contLast.ID)
+		print('nodeLast.ID = ', nodeLast.ID)
+		for s in p_local:
+			print(s.ID)
+		print('\n')
+		'''
+
+		for j in range(0, len(p_local)):
+			p1.append(p_local[j])
+		# p.append(p_local[len(p_local)-1-q])
+
+		g1 = Graph(len(switches))
+		g2 = Graph(len(switches))
+		for s in segments:
+			node1_bool = False
+			node1_ID = -1
+			node2_bool = False
+			node2_ID = -1
+			for sw in switches:
+				if s.node1 == sw and type(s.node1) == type(sw):
+					# print('s.ID: ', s.ID)
+					# print('s.node1.ID: ', s.node1.ID)
+					node1_bool = True
+					node1_ID = sw.ID
+				if s.node2 == sw and type(s.node2) == type(sw):
+					# print('s.ID: ', s.ID)
+					# print('s.node2.ID: ', s.node2.ID)
+					node2_bool = True
+					node2_ID = sw.ID
+
+			if node1_bool == True and node2_bool == True:
+				# print('Dodaje se')
+				g1.addEdge(node1_ID, node2_ID)
+				g1.addEdge(node2_ID, node1_ID)
+		# print('\n')
+
+		# print(g1.graph)
+		# print("Following are all different paths from % d to % d :" % (nodeFirst.ID, nodeLast.ID))
+		lista = g1.printAllPaths(nodeFirst.ID, nodeLast.ID)
+		#print('nodeFirst.ID = ', nodeFirst.ID)
+		#print('nodeLast.ID = ', nodeLast.ID)
+		#print('path = ', lista)
+		#print('len(lista) = ', len(lista))
+
+		sw = switches[0]
+
+		for j in range(1, len(lista)):
+			for s in segments:
+				# print(s.node1.ID)
+				# print(s.node2.ID)
+				if (s.node1.ID == lista[j] and s.node2.ID == lista[j - 1] and type(s.node1) == Switch and type(s.node2) == Switch) \
+						or (s.node1.ID == lista[j - 1] and s.node2.ID == lista[j] and type(s.node1) == Switch and type(s.node2) == Switch):
+					#print('s.ID: ', s.ID)
+					p.append(s)
+					break
+
+		for j in range(len(p1) - 1, -1, -1):
+			p.append(p1[j])
+
+		#print('P = ', p)
+		datasets[i].addPath(p)
+		#print('len(datasets[' + str(i) + '].path) = ', len(datasets[i].path))
+
+		#print('\n')
+
 
 
 # function that calls all above implemented functions are returns created list of classes' instances
@@ -329,7 +513,11 @@ def loadFromExcel():
 	fcis = load_fcis(datasets)
 
 	segments = load_segments(controllers, switches, fcis)
-	createPaths(datasets, segments, switches)
+	#createPaths(datasets, segments, switches)
+	createPathsNew(datasets, segments, switches)
+
+	#for i in range(0, len(datasets)):
+		#print('len(datasets[' + str(i) + '].path) = ', len(datasets[i].path))
 
 	return signals, controllers, tasks, datasets, switches, fcis, segments
 

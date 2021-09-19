@@ -940,6 +940,17 @@ def ButtonOptimalWithLoss():
 #exportResultsToExcel(fcis, segments)
 # end of the code for running the algorithm without the GUI
 
+#signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
+'''
+for i in range(0, len(datasets)):
+  print('i = ', i)
+  print('FCI.ID = ', datasets[i].FCI.ID)
+  for s in datasets[i].path:
+    print(s.ID)
+  #print('Controller-Switch.ID = ', datasets[i].controller.switch)
+  print('Controller.ID = ', datasets[i].controller.ID)  
+  print('\n')  
+'''
 
 # GUI architecture
 root = Tk()
