@@ -278,6 +278,11 @@ def calculateSegmentsOccupancy(FCIs):
     print('segments[' + str(i) + '].occ:', segments[i].occ)
   print('\n')
 
+  for i in range(0, len(segments_occupancies)):
+    #print('segments_occupancies[' + str(i) + ']:', segments_occupancies[i])
+    segments_occupancies[i] = 0
+  #print('\n')
+
   counter = 0
 
   # loop that goes through all FCIs and calculates occupancy
@@ -310,7 +315,8 @@ def calculateSegmentsOccupancy(FCIs):
             print('Anomaly detected!!!!')
           total_occ += N*p.size
           segments_occupancies[s.ID - 1] += N*p.size
-
+          
+          """
           if fci.ID == 1 and counter < 10:
             print('fci_' + str(fci.ID) + ':')
             sum_of_occ = 0
@@ -323,10 +329,11 @@ def calculateSegmentsOccupancy(FCIs):
             print('s.ID: ', s.ID)
             print('\n')
             counter += 1
+          """
 
           #print('total_occ: ', total_occ)
     #print('\n')
-
+    """
     if fci.ID == 1:
       print('fci_' + str(fci.ID) + ':')
       sum_of_occ = 0
@@ -336,6 +343,7 @@ def calculateSegmentsOccupancy(FCIs):
       print('sum_of_occ: ', sum_of_occ)
       print('total_occ: ', total_occ)
       print('\n')
+    """
 
     # calculate network occupancy in time moments between the N-multiple of the fci hyperperiod and the execution time
     Sum = N * fci.hyperperiod + fci.times[0]
@@ -362,6 +370,7 @@ def calculateSegmentsOccupancy(FCIs):
       Sum += fci.times[i]
       i += 1
 
+    """
     print('fci_' + str(fci.ID) + ':')
     sum_of_occ = 0
     for i in range(0, len(segments)):
@@ -370,6 +379,7 @@ def calculateSegmentsOccupancy(FCIs):
     print('sum_of_occ: ', sum_of_occ)
     print('total_occ: ', total_occ)
     print('\n')
+    """
 
 
   print('Total:')
@@ -443,12 +453,11 @@ def exportResultsToExcel(fcis, loss=False):
     temp = ['Segment ' + str(i+1)]
 
     if loss == False:
-      print("Usao u False")
       suma +=  segments[i].occ
       temp.append(segments[i].occ)
 
     else:
-      print("Usao u True")
+      print('segments_occupancies[' + str(i) + ']: ', segments_occupancies[i])
       suma += segments_occupancies[i]
       temp.append(segments_occupancies[i])
 
@@ -458,6 +467,9 @@ def exportResultsToExcel(fcis, loss=False):
   df.to_excel(writer, sheet_name='Network occupancy', index=False, header=['Segments', 'Network occupancy per segments (B)'])
 
   writer.save()
+
+  print('\n')
+
 
 # defines the behaviour of GUI button for calculating the network occupancy
 # prints the occupancy to the label
