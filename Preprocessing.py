@@ -192,6 +192,62 @@ def load_fcis(datasets):
 
 	return fcis
 
+
+def chooseNetworkModel(controllers, choose_ID):
+	if choose_ID == 1:
+		return controllers
+	
+	elif choose_ID == 2:
+		model_excel = pd.read_excel(r'Network_models.xlsx', sheet_name='Model_2', engine='openpyxl')
+
+	elif choose_ID == 3:
+		model_excel = pd.read_excel(r'Network_models.xlsx', sheet_name='Model_3', engine='openpyxl')
+
+	elif choose_ID == 4:
+		model_excel = pd.read_excel(r'Network_models.xlsx', sheet_name='Model_4', engine='openpyxl')	
+		
+	# Single out task column
+	tasks_temp = pd.DataFrame(model_excel, columns=['Task'])
+	tasks_temp = tasks_temp.values.tolist()
+	tasks_temp = [l[0] for l in tasks_temp]
+	#print('tasks_temp: ', tasks_temp)
+	#print('\n')
+	# Extract the first and the last signal number from a string for every FCI
+	tasks_ids = []
+	for string in tasks_temp:
+		tasks_ids.append(list(map(int, re.findall('\d+', string))))
+	tasks_ids = [int(l[0]) for l in tasks_ids]
+	#print('tasks_ids: ', tasks_ids)
+	#print('\n')
+
+	# Single out controller column
+	controllers_temp = pd.DataFrame(model_excel, columns=['Controller'])
+	controllers_temp = controllers_temp.values.tolist()
+	controllers_temp = [l[0] for l in controllers_temp]
+	#print('controllers_temp: ', controllers_temp)
+	#print('\n')
+
+	for c in controllers:
+		#print('c.tasks: ', c.tasks)
+		c.tasks = []
+
+	#print('\n')	
+
+	for i in range(0, len(controllers_temp)):
+		for c in controllers:
+			if c.ID == controllers_temp[i]:
+				c.tasks.append(tasks_ids[i])
+				break
+	for c in controllers:
+		#print('c.tasks: ', c.tasks)
+		c.tasks.sort(reverse=False)	
+		#print('c.tasks: ', c.tasks)
+		#print('\n')
+
+	return controllers	
+
+			
+
 # function that creates paths to controllers in datasets
 def createPaths(datasets, segments, switches):
 	for i in range(0, len(datasets)):
@@ -519,6 +575,15 @@ def loadFromExcel():
 	#for i in range(0, len(datasets)):
 		#print('len(datasets[' + str(i) + '].path) = ', len(datasets[i].path))
 
+	# 1 - original model
+	# 2, 3, 4 - other models
+	choose_ID = 4
+	controllers = chooseNetworkModel(controllers, choose_ID)
+	#for c in controllers:
+	#	print('c.tasks: ', c.tasks)	
+
 	return signals, controllers, tasks, datasets, switches, fcis, segments
+
+loadFromExcel()	
 
 
