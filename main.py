@@ -495,8 +495,8 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   times_global_new = []
   time_schedule_global_new = []
 
-  # Neda dodao switches u globalne
-  global signals, segments, switches
+  # Neda dodao controllers i switches u globalne
+  global signals, segments, switches, controllers
 
   num_of_original_packets = 0
   sum_of_sizes_of_original_packets = 0
@@ -558,34 +558,57 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
 
         print('lostPckgPath: ', lostPckgPath)
 
+
         # extract a switch-tree from the path
         switchPath = []
         for sgmnt in lostPckgPath:
           for swtch in switches:
-            if ( (swtch not in switchPath) and ((type(swtch) == type(sgmnt.node1) and swtch == sgmnt.node1) or (type(swtch) == type(sgmnt.node2) and swtch == sgmnt.node2) ) ):
-              switchPath.append(swtch)
+            if ( (type(swtch) == type(sgmnt.node1) and swtch == sgmnt.node1) or (type(swtch) == type(sgmnt.node2) and swtch == sgmnt.node2) ):
+              if swtch not in switchPath:
+                switchPath.append(swtch)
+                print('sw: ', swtch.ID)
+              else:
+                for sw_ind, o in enumerate(switchPath):
+                  if o == swtch:
+                    del switchPath[sw_ind]
+                    switchPath.append(swtch)
+                    print('sw: ', swtch.ID)
+                    break
 
         print('switchPath: ', switchPath)
         # select random switch to drop a packet
 
-        swtchToDropPckg = switchPath[random.randint(0,len(switchPath)-1)]
+        randomIndex = random.randint(0,len(switchPath)-1)
+        swtchToDropPckg = switchPath[randomIndex]
+        switchPath = switchPath[randomIndex:]
         print('switch: ', swtchToDropPckg.ID)
 
         # reduce the occupancy of segments after swtchToDropPckg
-        drop = 0
-        for swtchLoc in switchPath:
-          if(swtchLoc == swtchToDropPckg):
-            drop = 1
-            print('Drop found')
-        if (drop):
-          for seg in lostPckgPath:
-            if ( type(seg.node2) == type(seg.node1) and seg.node1 == swtchLoc ):
+        #drop = 0
+        #for swtchLoc in switchPath:
+        #  if(swtchLoc == swtchToDropPckg):
+        #    drop = 1
+        #    print('Drop found')
+        #    break
+        #if (drop):
+        for seg in lostPckgPath:
+          if ( type(seg.node2) == type(seg.node1) ):
+            #check if both switches are in drop zone
+            dropZone = 0
+            for swLeft in switchPath:
+              if seg.node1 == swLeft:
+                dropZone += 1
+              elif seg.node2 == swLeft:
+                dropZone += 1
+            if dropZone == 2:
               print('seg btw sw')
               occToSbtrct[seg.ID-1] += packet_lost.size
-            for cntrl in swtchLoc.controllers:
-              if ( (type(cntrl) == type(seg.node1) and cntrl == seg.node1) or (type(cntrl) == type(seg.node2) and cntrl == seg.node2)  ):
-                print('seg with cont')
-                occToSbtrct[seg.ID - 1] += packet_lost.size
+          for cntrlID in switchPath[-1].controllers:
+            cntrl = next((x for x in controllers if x.ID == cntrlID), None)
+            print('controller: ', cntrl.ID)
+            if ( (type(cntrl) == type(seg.node1) and cntrl == seg.node1) or (type(cntrl) == type(seg.node2) and cntrl == seg.node2)  ):
+              print('seg with cont')
+              occToSbtrct[seg.ID - 1] += packet_lost.size
 
         print('occToSbtrct: ', occToSbtrct)
 
