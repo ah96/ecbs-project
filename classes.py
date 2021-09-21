@@ -92,7 +92,6 @@ class Controller:
     self.tasks = tasks
     self.switch = sw
 
-  # Neda dodao operator poredjenja
   # defines equal operator between instances of class Controller
   def __eq__(self, other):
     return self.ID == other.ID
@@ -116,7 +115,6 @@ class Switch:
   def addController(self, c):
     self.controllers.append(c)
 
-  # Neda dodao operator poredjenja
   # defines equal operator between instances of class Switch
   def __eq__(self, other):
     return self.ID == other.ID

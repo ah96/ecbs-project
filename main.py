@@ -19,7 +19,7 @@ segments_occupancies = [0.0] * 13
 occToSbtrct = [0] * 13
 
 MAX_PACKAGE_SIZE = 1500
-
+RESEND = 0
 # different methods for calculating number of combinations - give same results
 def ncr(n, r):
     r = min(r, n-r)
@@ -263,7 +263,7 @@ def calculateSegmentsOccupancy(FCIs):
   # set occupancy of all segments to zero
   for i in range(0,len(segments)):
     #print('segments[i].occ: ', segments[i].occ)
-    segments[i].occ=0
+    segments[i].occ = -occToSbtrct[i]
     #print('segments[i].occ: ', segments[i].occ)
     #print('\n')
 
@@ -280,7 +280,7 @@ def calculateSegmentsOccupancy(FCIs):
 
   for i in range(0, len(segments_occupancies)):
     #print('segments_occupancies[' + str(i) + ']:', segments_occupancies[i])
-    segments_occupancies[i] = 0
+    segments_occupancies[i] = -occToSbtrct[i]
   #print('\n')
 
   counter = 0
@@ -507,7 +507,6 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
   times_global_new = []
   time_schedule_global_new = []
 
-  # Neda dodao controllers i switches u globalne
   global signals, segments, switches, controllers
 
   num_of_original_packets = 0
@@ -555,21 +554,12 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
         #print('packet_lost.period: ', packet_lost.period)
         #print('\n')
 
-        # Neda pisao kod
-
         # find a path of the lost packet
         lostPckgPath = []
-        f=0
         for path in packet_lost.paths:
-          f+=1
-          print('path: ', f)
           for segment in path:
-            print('segment: ', segment.ID)
             if (not (segment in lostPckgPath)):
               lostPckgPath.append(segment)
-
-        print('lostPckgPath: ', lostPckgPath)
-
 
         # extract a switch-tree from the path
         switchPath = []
@@ -578,31 +568,19 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
             if ( (type(swtch) == type(sgmnt.node1) and swtch == sgmnt.node1) or (type(swtch) == type(sgmnt.node2) and swtch == sgmnt.node2) ):
               if swtch not in switchPath:
                 switchPath.append(swtch)
-                print('sw: ', swtch.ID)
               else:
                 for sw_ind, o in enumerate(switchPath):
                   if o == swtch:
                     del switchPath[sw_ind]
                     switchPath.append(swtch)
-                    print('sw: ', swtch.ID)
                     break
 
-        print('switchPath: ', switchPath)
         # select random switch to drop a packet
-
         randomIndex = random.randint(0,len(switchPath)-1)
-        swtchToDropPckg = switchPath[randomIndex]
+        #swtchToDropPckg = switchPath[randomIndex]
         switchPath = switchPath[randomIndex:]
-        print('switch: ', swtchToDropPckg.ID)
 
         # reduce the occupancy of segments after swtchToDropPckg
-        #drop = 0
-        #for swtchLoc in switchPath:
-        #  if(swtchLoc == swtchToDropPckg):
-        #    drop = 1
-        #    print('Drop found')
-        #    break
-        #if (drop):
         for seg in lostPckgPath:
           if ( type(seg.node2) == type(seg.node1) ):
             #check if both switches are in drop zone
@@ -613,18 +591,12 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
               elif seg.node2 == swLeft:
                 dropZone += 1
             if dropZone == 2:
-              print('seg btw sw')
               occToSbtrct[seg.ID-1] += packet_lost.size
           for cntrlID in switchPath[-1].controllers:
             cntrl = next((x for x in controllers if x.ID == cntrlID), None)
-            print('controller: ', cntrl.ID)
             if ( (type(cntrl) == type(seg.node1) and cntrl == seg.node1) or (type(cntrl) == type(seg.node2) and cntrl == seg.node2)  ):
-              print('seg with cont')
               occToSbtrct[seg.ID - 1] += packet_lost.size
 
-        print('occToSbtrct: ', occToSbtrct)
-
-        # kraj Neda koda
 
         signals_ID = []
         for signal in packet_lost.signals:
@@ -655,124 +627,131 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
 
         lost = False
 
-        # unpacking
-        #print('packet_lost.signals: ', packet_lost.signals)
-        #print('\n')
-        signals_to_send_local = packet_lost.signals
-        for k in range(0, len(packets_originally_sent)):
-          for l in range(0, len(packets_originally_sent[k].signals)):
-            if packets_originally_sent[k].signals[l] not in signals_to_send_local:
-              signals_to_send_local.append(packets_originally_sent[k].signals[l])
-        #print('signals_to_send_local: ', signals_to_send_local)
-        #print('\n')
+        if RESEND == 0:
+          # unpacking
+          #print('packet_lost.signals: ', packet_lost.signals)
+          #print('\n')
+          signals_to_send_local = packet_lost.signals
+          for k in range(0, len(packets_originally_sent)):
+            for l in range(0, len(packets_originally_sent[k].signals)):
+              if packets_originally_sent[k].signals[l] not in signals_to_send_local:
+                signals_to_send_local.append(packets_originally_sent[k].signals[l])
+          #print('signals_to_send_local: ', signals_to_send_local)
+          #print('\n')
 
-        # part of the code from the original Optimal() function that does packing for one time moment
-        # getting datasets
-        # making a new list of datasets sent in this time moment
-        sent = []
-        indices_of_found_dataset_in_datasets_list = []
-        for k in range(0, len(signals_to_send_local)):
-          for l in range(0, len(FCIs[i].datasets)):
-            # if signal is in that dataset
-            if (signals_to_send_local[k] in FCIs[i].datasets[l].signals) and (FCIs[i].times[j-1] in FCIs[i].datasets[l].ti or FCIs[i].times[j] in FCIs[i].datasets[l].ti):
-              if l not in indices_of_found_dataset_in_datasets_list:
-                indices_of_found_dataset_in_datasets_list.append(l)
-                ds_new = copy.deepcopy(FCIs[i].datasets[l])
-                ds_new.signals = [signals_to_send_local[k]]
-                sent.append(ds_new)
-              else:
-                index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
-                sent[index_of_dataset].signals.append(signals_to_send_local[k])
+          # part of the code from the original Optimal() function that does packing for one time moment
+          # getting datasets
+          # making a new list of datasets sent in this time moment
+          sent = []
+          indices_of_found_dataset_in_datasets_list = []
+          for k in range(0, len(signals_to_send_local)):
+            for l in range(0, len(FCIs[i].datasets)):
+              # if signal is in that dataset
+              if (signals_to_send_local[k] in FCIs[i].datasets[l].signals) and (FCIs[i].times[j-1] in FCIs[i].datasets[l].ti or FCIs[i].times[j] in FCIs[i].datasets[l].ti):
+                if l not in indices_of_found_dataset_in_datasets_list:
+                  indices_of_found_dataset_in_datasets_list.append(l)
+                  ds_new = copy.deepcopy(FCIs[i].datasets[l])
+                  ds_new.signals = [signals_to_send_local[k]]
+                  sent.append(ds_new)
+                else:
+                  index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
+                  sent[index_of_dataset].signals.append(signals_to_send_local[k])
 
-        #print('sent: ', sent)
-        #print('\n')
+          #print('sent: ', sent)
+          #print('\n')
 
-        # all possible packing type combinations
-        list_of_package_types = packingtypes(sent)
-        # all possible sets of packages
-        lopackages = []
-        # list of cost functions values for each set of packages
-        cfuns = []
-        temp = []
-        for w in range(0, len(signals)):
-          temp.append(signals[w].miss_left)
-        for package_type in list_of_package_types:
+          # all possible packing type combinations
+          list_of_package_types = packingtypes(sent)
+          # all possible sets of packages
+          lopackages = []
+          # list of cost functions values for each set of packages
+          cfuns = []
+          temp = []
           for w in range(0, len(signals)):
-            signals[w].miss_left = temp[w]
-          # list of packages for the specific type
-          packages = []
-          for h in range(0, len(package_type)):
-            # perform bin-packing
-            subpackages = BFD(package_type[h])
-            #print('subpackages: ', subpackages)
-            packages += subpackages
-          lopackages.append(packages)
-          cfuns.append(cost_fun(packages))
-        # find set with minimal cost function value
-        mini = cfuns.index(min(cfuns))
-        # list of pakets (type Package) that need to be sent in time moment "time"
-        best = lopackages[mini]
+            temp.append(signals[w].miss_left)
+          for package_type in list_of_package_types:
+            for w in range(0, len(signals)):
+              signals[w].miss_left = temp[w]
+            # list of packages for the specific type
+            packages = []
+            for h in range(0, len(package_type)):
+              # perform bin-packing
+              subpackages = BFD(package_type[h])
+              #print('subpackages: ', subpackages)
+              packages += subpackages
+            lopackages.append(packages)
+            cfuns.append(cost_fun(packages))
+          # find set with minimal cost function value
+          mini = cfuns.index(min(cfuns))
+          # list of pakets (type Package) that need to be sent in time moment "time"
+          best = lopackages[mini]
 
-        sum_of_cfuns_new += cfuns[mini]
+          sum_of_cfuns_new += cfuns[mini]
 
-        '''
-        print('num_of_new_datasets: ', len(sent))
-        print('\n')
-        print('new_datasets: ', sent)
-        print('\n')
-        '''
-        sent_ID = []
-        for ds in sent:
-          list_temp = []
-          for signal in ds.signals:
-            list_temp.append(signal.ID)
-          sent_ID.append(list_temp)
-        '''    
-        print('signals_in_new_datasets: ', sent_ID)
-        print('\n')
-        print('list_of_package_types: ', list_of_package_types)
-        print('\n')
-        print('all possible sets of packages: ', lopackages)
-        print('\n')
-        '''
-        sent_ID_sets = []
-        sent_sizes = []
-        for package_set in lopackages:
+          '''
+          print('num_of_new_datasets: ', len(sent))
+          print('\n')
+          print('new_datasets: ', sent)
+          print('\n')
+          '''
           sent_ID = []
-          sent_size = []
-          for package in package_set:
+          for ds in sent:
             list_temp = []
-            sent_size.append(package.size)
-            for signal in package.signals:
+            for signal in ds.signals:
               list_temp.append(signal.ID)
             sent_ID.append(list_temp)
-          sent_ID_sets.append(sent_ID)
-          sent_sizes.append(sent_size)
-        '''    
-        print('signals in all possible sets of packages: ', sent_ID_sets)
-        print('\n')
-        print('package sizes in all possible sets of packages: ', sent_sizes)
-        print('\n')
-        print('cost_functions: ', cfuns)
-        print('\n')
-        print('mini: ', mini)
-        print('\n')
-        print('new_packets_sent: ', best)
-        print('\n')
-        '''
+          '''    
+          print('signals_in_new_datasets: ', sent_ID)
+          print('\n')
+          print('list_of_package_types: ', list_of_package_types)
+          print('\n')
+          print('all possible sets of packages: ', lopackages)
+          print('\n')
+          '''
+          sent_ID_sets = []
+          sent_sizes = []
+          for package_set in lopackages:
+            sent_ID = []
+            sent_size = []
+            for package in package_set:
+              list_temp = []
+              sent_size.append(package.size)
+              for signal in package.signals:
+                list_temp.append(signal.ID)
+              sent_ID.append(list_temp)
+            sent_ID_sets.append(sent_ID)
+            sent_sizes.append(sent_size)
+          '''    
+          print('signals in all possible sets of packages: ', sent_ID_sets)
+          print('\n')
+          print('package sizes in all possible sets of packages: ', sent_sizes)
+          print('\n')
+          print('cost_functions: ', cfuns)
+          print('\n')
+          print('mini: ', mini)
+          print('\n')
+          print('new_packets_sent: ', best)
+          print('\n')
+          '''
 
-        signals_in_sent_packets = []
-        for packet in best:
-          list_temp = []
-          for signal in packet.signals:
-            list_temp.append(signal.ID)
-          signals_in_sent_packets.append(list_temp)
-        #print('signals_in_sent_packets: ', signals_in_sent_packets)
-        #print('\n')
+          signals_in_sent_packets = []
+          for packet in best:
+            list_temp = []
+            for signal in packet.signals:
+              list_temp.append(signal.ID)
+            signals_in_sent_packets.append(list_temp)
+          #print('signals_in_sent_packets: ', signals_in_sent_packets)
+          #print('\n')
 
-        times_local_new.append(FCIs[i].times[j])
-        time_schedule_local_new.append(best)
+          times_local_new.append(FCIs[i].times[j])
+          time_schedule_local_new.append(best)
 
+        else:
+          packets_originally_sent = FCIs[i].timeschedule[j]
+          packets_to_send = packets_originally_sent
+          packets_to_send.append(packet_lost)
+          times_local_new.append(FCIs[i].times[j])
+          time_schedule_local_new.append(packets_to_send)
       # if critical packet was not lost in previous time moment
       else:
         # just copy original timeschedule into a new one for this time moment
@@ -959,8 +938,6 @@ def ButtonOptimalWithLoss():
   print('time_schedule_new: ', time_schedule_new)
   print('\n')
   '''
-
-  #print('TEST: ', packingtypes([1,2,3]))
 
 
 # code for running the algorithm without the GUI
