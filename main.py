@@ -19,7 +19,9 @@ segments_occupancies = [0.0] * 13
 occToSbtrct = [0] * 13
 
 MAX_PACKAGE_SIZE = 1500
+
 RESEND = 0
+
 # different methods for calculating number of combinations - give same results
 def ncr(n, r):
     r = min(r, n-r)
@@ -155,19 +157,23 @@ def BFD(pt):
   signals = []
   # all paths for packets
   paths = []
+  
   for k in range(0,len(pt)):
     signals_to_send = []
+    
     # Do not send signals that are allowed to be missed
-    for i in range(0,len(pt[k].signals)):
+    for i in range(0,len(pt[k].signals)):         
       if(pt[k].signals[i].miss_left==0):
         signals_to_send.append(pt[k].signals[i])
         # reset the number of allowed misses
-        pt[k].signals[i].miss_left = pt[k].signals[i].num_all_miss
+        pt[k].signals[i].miss_left = pt[k].signals[i].num_all_miss       
       else:
         # decrease the number of allowed misses if signal is not sent
         pt[k].signals[i].miss_left -= 1
+    
     signals+=signals_to_send
     paths.append(pt[k].path)
+  
   # list of packages
   packages = []
   # create first package
@@ -631,11 +637,19 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           # unpacking
           #print('packet_lost.signals: ', packet_lost.signals)
           #print('\n')
+          
           signals_to_send_local = packet_lost.signals
+          
+          # set the variable do_not_check_allowed_misses of packet_lost signals to True
+          for s in signals_to_send_local:
+            if s.miss_left == s.num_all_miss:
+              s.miss_left = 0
+
           for k in range(0, len(packets_originally_sent)):
             for l in range(0, len(packets_originally_sent[k].signals)):
               if packets_originally_sent[k].signals[l] not in signals_to_send_local:
                 signals_to_send_local.append(packets_originally_sent[k].signals[l])
+          
           #print('signals_to_send_local: ', signals_to_send_local)
           #print('\n')
 
@@ -694,19 +708,21 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           print('new_datasets: ', sent)
           print('\n')
           '''
+          '''
           sent_ID = []
           for ds in sent:
             list_temp = []
             for signal in ds.signals:
               list_temp.append(signal.ID)
             sent_ID.append(list_temp)
-          '''    
+              
           print('signals_in_new_datasets: ', sent_ID)
           print('\n')
           print('list_of_package_types: ', list_of_package_types)
           print('\n')
           print('all possible sets of packages: ', lopackages)
           print('\n')
+          '''
           '''
           sent_ID_sets = []
           sent_sizes = []
@@ -721,7 +737,7 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
               sent_ID.append(list_temp)
             sent_ID_sets.append(sent_ID)
             sent_sizes.append(sent_size)
-          '''    
+              
           print('signals in all possible sets of packages: ', sent_ID_sets)
           print('\n')
           print('package sizes in all possible sets of packages: ', sent_sizes)

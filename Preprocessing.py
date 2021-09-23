@@ -3,6 +3,8 @@ import pandas as pd
 import re
 from classes import *
 
+ALLOWED_MISSES = 0
+
 # convert arbitrary list to a single list
 def flatten(data_temp):
   data = []
@@ -24,7 +26,7 @@ def load_signals():
 	# Load signals table from excel sheet (Topology 3)
 	#signals_excel = pd.read_excel(r'Network3.xlsx', sheet_name='Signals', engine='openpyxl')
 	# Single out the allowed misses and size columns data
-	signals_temp = pd.DataFrame(signals_excel, columns=['Allowed misses','Size (B)'])
+	signals_temp = pd.DataFrame(signals_excel, columns=['Allowed repetitions','Size (B)'])
 	# Convert to list where each element is a list of two ints
 	signals_temp = signals_temp.values.tolist()
 	
@@ -32,10 +34,11 @@ def load_signals():
 	signals = []
 	# Fill the signals list
 	for i in range(0, len(signals_temp)):
-		#signals.append(Signal(i+1, signals_temp[i][0], signals_temp[i][1]))
-		signals.append(Signal(i + 1, 0, signals_temp[i][1]))
-
-
+		if ALLOWED_MISSES == 1:
+			signals.append(Signal(i+1, signals_temp[i][0], signals_temp[i][1]))
+		elif ALLOWED_MISSES == 0:
+			signals.append(Signal(i + 1, 0, signals_temp[i][1]))
+	
 	return signals
 
 
@@ -577,7 +580,7 @@ def loadFromExcel():
 
 	# 1 - original model
 	# 2, 3, 4 - other models
-	choose_ID = 4
+	choose_ID = 1
 	controllers = chooseNetworkModel(controllers, choose_ID)
 	#for c in controllers:
 	#	print('c.tasks: ', c.tasks)	
