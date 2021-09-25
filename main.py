@@ -687,12 +687,12 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
                 if l not in indices_of_found_dataset_in_datasets_list:
                   indices_of_found_dataset_in_datasets_list.append(l)
                   ds_new = copy.deepcopy(FCIs[i].datasets[l])
-                  ds_new.signals = [signals_to_send_from_other_packets[k]]
+                  #ds_new.signals = [signals_to_send_from_other_packets[k]]
                   sent.append(ds_new)
-                else:
-                  index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
-                  if signals_to_send_from_other_packets[k] not in sent[index_of_dataset].signals:
-                    sent[index_of_dataset].signals.append(signals_to_send_from_other_packets[k])
+                #else:
+                #  index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
+                #  if signals_to_send_from_other_packets[k] not in sent[index_of_dataset].signals:
+                #    sent[index_of_dataset].signals.append(signals_to_send_from_other_packets[k])
 
           #print('sent: ', sent)
           #print('\n')
