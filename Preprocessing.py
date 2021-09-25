@@ -3,7 +3,12 @@ import pandas as pd
 import re
 from classes import *
 
-ALLOWED_MISSES = 0
+ALLOWED_MISSES = 1
+
+# 1 - original model
+# 2, 3, 4 - new models
+NETWORK_MODEL = 1
+
 
 # convert arbitrary list to a single list
 def flatten(data_temp):
@@ -567,7 +572,16 @@ def createPathsNew(datasets, segments, switches):
 def loadFromExcel():
 	signals = load_signals()
 	controllers = load_controllers()
+
+	controllers = chooseNetworkModel(controllers, NETWORK_MODEL)
+	'''
+	for c in controllers:
+		print('c.tasks: ', c.tasks)	
+	print('\n')
+	'''
+
 	tasks, datasets = load_tasks(controllers, signals)
+
 	switches = load_switches(controllers)	
 	fcis = load_fcis(datasets)
 
@@ -577,14 +591,7 @@ def loadFromExcel():
 
 	#for i in range(0, len(datasets)):
 		#print('len(datasets[' + str(i) + '].path) = ', len(datasets[i].path))
-
-	# 1 - original model
-	# 2, 3, 4 - other models
-	choose_ID = 1
-	controllers = chooseNetworkModel(controllers, choose_ID)
-	#for c in controllers:
-	#	print('c.tasks: ', c.tasks)	
-
+	
 	return signals, controllers, tasks, datasets, switches, fcis, segments
 
 loadFromExcel()	
