@@ -567,6 +567,37 @@ def createPathsNew(datasets, segments, switches):
 		#print('\n')
 
 
+# function that calls all above implemented functions are returns created list of classes' instances
+def loadFromExcelExp(network_model, allowed_misses):
+	global ALLOWED_MISSES, NETWORK_MODEL
+	ALLOWED_MISSES = allowed_misses
+	NETWORK_MODEL = network_model
+
+	signals = load_signals()
+	controllers = load_controllers()
+
+	controllers = chooseNetworkModel(controllers, NETWORK_MODEL)
+	'''
+	for c in controllers:
+		print('c.tasks: ', c.tasks)	
+	print('\n')
+	'''
+
+	tasks, datasets = load_tasks(controllers, signals)
+
+	switches = load_switches(controllers)	
+	fcis = load_fcis(datasets)
+
+	segments = load_segments(controllers, switches, fcis)
+	#createPaths(datasets, segments, switches)
+	createPathsNew(datasets, segments, switches)
+
+	#for i in range(0, len(datasets)):
+		#print('len(datasets[' + str(i) + '].path) = ', len(datasets[i].path))
+	
+	return signals, controllers, tasks, datasets, switches, fcis, segments		
+
+
 
 # function that calls all above implemented functions are returns created list of classes' instances
 def loadFromExcel():

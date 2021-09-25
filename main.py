@@ -261,6 +261,66 @@ def Optimal(FCIs):
   print('sum_of_cfuns_original: ', sum_of_cfuns_original)
 
   return times_global, time_schedule_global
+
+
+# Main part of the algorithm
+# Function that updates the packing schedule and content of all packages in each FCI
+def OptimalExp(FCIs, signals):
+  times_global = []
+  time_schedule_global = []
+  sum_of_cfuns_original = 0
+  for i in range(0, len(FCIs)):
+    # package creation times
+    times = []
+    for ds in FCIs[i].datasets:
+      times += ds.ti
+    times = sorted(times,reverse=False)
+    times = list(dict.fromkeys(times))
+    time_schedule = []
+    for time in times:
+      # list of datasets sent in this time moment
+      sent = []
+      for ds in FCIs[i].datasets:
+        # check if dataset is sent in this time moment
+        if time in ds.ti:
+          # add dataset to the list
+          sent.append(ds)
+      # all possible packing type combinations
+      list_of_package_types = packingtypes(sent)
+      # all possible sets of packages
+      lopackages = []
+      # list of cost functions values for each set of packages 
+      cfuns = []
+      temp = []
+      for w in range(0, len(signals)):
+        temp.append(signals[w].miss_left)
+      for package_type in list_of_package_types:
+        for w in range(0, len(signals)):
+          signals[w].miss_left = temp[w]
+        # list of packages for the specific type
+        packages = []
+        for j in range(0, len(package_type)):
+          # perform bin-packing
+          subpackages = BFD(package_type[j])
+          packages += subpackages
+        lopackages.append(packages)
+        cfuns.append(cost_fun(packages))
+      # find set with minimal cost function value
+      mini = cfuns.index(min(cfuns))
+      sum_of_cfuns_original += cfuns[mini]
+      #print('mini: ', mini)
+      # list of pakets (type Package) that need to be sent in time moment "time"
+      best = lopackages[mini]
+      time_schedule.append(best)
+    # assign package sending schedule to the FCI
+    FCIs[i].schedule(times,time_schedule)
+
+    times_global.append(times)
+    time_schedule_global.append(time_schedule)
+
+  print('sum_of_cfuns_original: ', sum_of_cfuns_original)
+
+  return times_global, time_schedule_global
     
 
 # functions that calculates segments' occupancy
@@ -275,6 +335,143 @@ def calculateSegmentsOccupancy(FCIs):
 
   # get the execution time from the GUI input
   execTime = int(e.get())
+
+  num_of_paths = 0
+  num_of_traversed_segments = 0
+  total_occ = 0
+
+  for i in range(0, len(segments)):
+    print('segments[' + str(i) + '].occ:', segments[i].occ)
+  print('\n')
+
+  for i in range(0, len(segments_occupancies)):
+    #print('segments_occupancies[' + str(i) + ']:', segments_occupancies[i])
+    segments_occupancies[i] = -occToSbtrct[i]
+  #print('\n')
+
+  counter = 0
+
+  # loop that goes through all FCIs and calculates occupancy
+  for fci in FCIs:
+    # calculate num. of times the calculation will performed (num. of times the FCIs packing behaviour in its hyperperiod will be repeated)
+    N = math.floor(execTime / fci.hyperperiod)
+    #print('N: ', N)
+    # pl - packet list in one time moment
+    for pl in fci.timeschedule:
+      #print('len(pl): ', len(pl))
+      # going through packets in the packet list
+      for p in pl:
+        segs = []
+        # exclude duplicate segments for packet p - provjeriti validnost, mozda ne treba duplikate iskljucivati ako se paket salje kroz vise pathova
+        #print('len(p.paths): ', len(p.paths))
+        for path in p.paths:
+          #print('len(path): ',len(path))
+          num_of_paths += 1
+          for segment in path:
+            if(not (segment in segs)):
+              segs.append(segment)
+              num_of_traversed_segments += 1
+        for s in segs:
+          # the same occupancy will be generated N times
+          occ_before = s.occ
+          s.occupancy(N*p.size)
+          occ_after = s.occ
+          occ_diff = occ_after - occ_before
+          if occ_diff != N*p.size or s not in segments:
+            print('Anomaly detected!!!!')
+          total_occ += N*p.size
+          segments_occupancies[s.ID - 1] += N*p.size
+          
+          """
+          if fci.ID == 1 and counter < 10:
+            print('fci_' + str(fci.ID) + ':')
+            sum_of_occ = 0
+            for i in range(0, len(segments)):
+              print('segments[' + str(i) + '].occ:', segments[i].occ)
+              sum_of_occ += segments[i].occ
+            print('sum_of_occ: ', sum_of_occ)
+            print('total_occ: ', total_occ)
+            print('N*p.size: ', N*p.size)
+            print('s.ID: ', s.ID)
+            print('\n')
+            counter += 1
+          """
+
+          #print('total_occ: ', total_occ)
+    #print('\n')
+    """
+    if fci.ID == 1:
+      print('fci_' + str(fci.ID) + ':')
+      sum_of_occ = 0
+      for i in range(0, len(segments)):
+        print('segments[' + str(i) + '].occ:', segments[i].occ)
+        sum_of_occ += segments[i].occ
+      print('sum_of_occ: ', sum_of_occ)
+      print('total_occ: ', total_occ)
+      print('\n')
+    """
+
+    # calculate network occupancy in time moments between the N-multiple of the fci hyperperiod and the execution time
+    Sum = N * fci.hyperperiod + fci.times[0]
+    i = 1
+    while(Sum <= execTime):
+      for p in fci.timeschedule[i]:
+        segs = []
+        # exclude duplicate segments for packet p - provjeriti validnost, mozda ne treba duplikate iskljucivati ako se paket salje kroz vise pathova
+        for path in p.paths:
+          num_of_paths += 1
+          for segment in path:
+            if (not (segment in segs)):
+              segs.append(segment)
+              num_of_traversed_segments += 1
+        for s in segs:
+          occ_before = s.occ
+          s.occupancy(p.size)
+          total_occ += p.size
+          segments_occupancies[s.ID - 1] += p.size
+          occ_after = s.occ
+          occ_diff = occ_after - occ_before
+          if occ_diff != p.size or s not in segments:
+            print('Anomaly detected!!!!')
+      Sum += fci.times[i]
+      i += 1
+
+    """
+    print('fci_' + str(fci.ID) + ':')
+    sum_of_occ = 0
+    for i in range(0, len(segments)):
+      print('segments[' + str(i) + '].occ:', segments[i].occ)
+      sum_of_occ += segments[i].occ
+    print('sum_of_occ: ', sum_of_occ)
+    print('total_occ: ', total_occ)
+    print('\n')
+    """
+
+
+  print('Total:')
+  sum_of_occ = 0
+  for i in range(0, len(segments)):
+    print('segments[' + str(i) + '].occ:', segments[i].occ)
+    sum_of_occ += segments[i].occ
+  print('sum_of_occ: ', sum_of_occ)
+  print('total_occ: ', total_occ)
+  print('num_of_paths: ', num_of_paths)
+  print('num_of_traversed_segments: ', num_of_traversed_segments)
+  print('\n')
+
+
+
+  # functions that calculates segments' occupancy
+def calculateSegmentsOccupancyExp(FCIs, segments):
+  # set occupancy of all segments to zero
+  for i in range(0,len(segments)):
+    #print('segments[i].occ: ', segments[i].occ)
+    segments[i].occ = -occToSbtrct[i]
+    #print('segments[i].occ: ', segments[i].occ)
+    #print('\n')
+
+  # get the execution time from the GUI input
+  execTime = 9000
 
   num_of_paths = 0
   num_of_traversed_segments = 0
@@ -475,6 +672,55 @@ def exportResultsToExcel(fcis, loss=False):
   writer.save()
 
   print('\n')
+
+
+
+ # function that writes results to the Excel
+def exportResultsToExcelExp(fcis, network_model, allowed_misses, segments):
+  # create Results.xslx Excel file
+  writer = pd.ExcelWriter(r'Results_model_' + str(network_model) + '_allowed_misses_' + str(allowed_misses) + '.xlsx', engine='openpyxl')
+  # loop that goes through the FCIs
+  for i in range(0, len(fcis)):
+    content = [] # content to be written
+    for j in range(0, len(fcis[i].timeschedule)):
+      temp = [fcis[i].times[j]] # packing moments
+      temp.append(len(fcis[i].timeschedule[j])) # number of packets
+      for k in range(0, len(fcis[i].timeschedule[j])):
+        temp.append(fcis[i].timeschedule[j][k].size) # packet's sizes
+        IDs = []
+        for h in range(0, len(fcis[i].timeschedule[j][k].signals)):
+          IDs.append(fcis[i].timeschedule[j][k].signals[h].ID) # IDs of signals in the packets
+        temp.append(IDs)
+      content.append(temp)
+    length = find_max_list_len(content)
+    #print(length)
+    packet_num = int((length-2)/2)
+    string = ['Time moments']
+    string.append('Number of packets')
+    for l in range(0, packet_num):
+      string.append('Packet ' + str(l+1) + ' size (B)')
+      string.append('Packet ' + str(l+1) + ' signals')    
+    df = pd.DataFrame(content)
+    df.to_excel(writer, sheet_name='FCI' + str(i+1), index=False, header=string)
+
+  # write the occupancy of the segments and total network on the last sheet
+  content = []
+  suma = 0
+  for i in range(0, len(segments)):
+    #print('segments[i].occ: ', segments[i].occ)
+    temp = ['Segment ' + str(i+1)]
+
+    suma +=  segments[i].occ
+    temp.append(segments[i].occ)
+
+    content.append(temp)
+  content.append(['Total network occupancy', suma])
+  df = pd.DataFrame(content)
+  df.to_excel(writer, sheet_name='Network occupancy', index=False, header=['Segments', 'Network occupancy per segments (B)'])
+
+  writer.save()
+
+  print('\n') 
 
 
 # defines the behaviour of GUI button for calculating the network occupancy
@@ -956,9 +1202,11 @@ def ButtonOptimalWithLoss():
 
   calculateSegmentsOccupancy(fcis)
   e1.delete(0, END)
-  Len = 10 - len(str(networkOccupancy(segments))) - 1
+  #Len = 10 - len(str(networkOccupancy(segments))) - 1
+  Len = 10 - len(str(sum(segments_occupancies))) - 1
   spaces = str(' ') * Len
-  e1.insert(0, str(networkOccupancy(segments)) + spaces + 'B')
+  #e1.insert(0, str(networkOccupancy(segments)) + spaces + 'B')
+  e1.insert(0, str(sum(segments_occupancies)) + spaces + 'B')
   exportResultsToExcel(fcis, True)
 
   # print times, packets and packets' indices to lose
@@ -1003,6 +1251,7 @@ for i in range(0, len(datasets)):
   print('\n')  
 '''
 
+'''
 # GUI architecture
 root = Tk()
 
@@ -1045,7 +1294,7 @@ buttonAlgOptWithLoss = Button(root, text='Run optimal solution with data losses'
 buttonAlgOptWithLoss.grid(row=5, column=0, columnspan=4, sticky=W, pady=2)
 
 root.mainloop()
-
+'''
 
 
 
