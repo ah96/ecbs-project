@@ -20,7 +20,7 @@ occToSbtrct = [0] * 13
 
 MAX_PACKAGE_SIZE = 1500
 
-RESEND = 0
+RESEND = 1
 
 # different methods for calculating number of combinations - give same results
 def ncr(n, r):
@@ -549,9 +549,11 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
       # if critical packet was lost in previous time moment
       if lost == True:
         # time moment in which the packet was lost
-        time_moment = FCIs[i].times[j-1] # or time_moment = times_to_lose[packet_lost_in_this_fci_index]
+        time_moment_of_packet_lost = FCIs[i].times[j-1] # or time_moment = times_to_lose[packet_lost_in_this_fci_index]
         #print('time_moment of a lost packet: ', time_moment)
         #print('\n')
+
+        current_time_moment = FCIs[i].times[j]
 
         # packet that is lost
         packet_lost = packets_to_lose[i][packet_lost_in_this_fci_index]
@@ -638,38 +640,59 @@ def OptimalWithLoss(FCIs, times_to_lose, packets_to_lose, packets_to_lose_indice
           #print('packet_lost.signals: ', packet_lost.signals)
           #print('\n')
           
-          signals_to_send_local = packet_lost.signals
-          
-          # set the variable do_not_check_allowed_misses of packet_lost signals to True
-          for s in signals_to_send_local:
-            if s.miss_left == s.num_all_miss:
-              s.miss_left = 0
+          signals_to_send_from_packet_lost = packet_lost.signals
+          signals_to_send_from_other_packets = []
 
           for k in range(0, len(packets_originally_sent)):
             for l in range(0, len(packets_originally_sent[k].signals)):
-              if packets_originally_sent[k].signals[l] not in signals_to_send_local:
-                signals_to_send_local.append(packets_originally_sent[k].signals[l])
+                signals_to_send_from_other_packets.append(packets_originally_sent[k].signals[l])
+
           
-          #print('signals_to_send_local: ', signals_to_send_local)
-          #print('\n')
+          # set the all misses of signals with max num of allowed miss to 0
+          for s in signals_to_send_from_packet_lost:
+            if s.miss_left == s.num_all_miss:
+              s.miss_left = 0    
+
+          for s in signals_to_send_from_other_packets:
+            if s.miss_left == s.num_all_miss:
+              s.miss_left = 0      
 
           # part of the code from the original Optimal() function that does packing for one time moment
           # getting datasets
           # making a new list of datasets sent in this time moment
           sent = []
+
           indices_of_found_dataset_in_datasets_list = []
-          for k in range(0, len(signals_to_send_local)):
+          
+          # finding datasets for packet_lost          
+          for k in range(0, len(signals_to_send_from_packet_lost)):
             for l in range(0, len(FCIs[i].datasets)):
               # if signal is in that dataset
-              if (signals_to_send_local[k] in FCIs[i].datasets[l].signals) and (FCIs[i].times[j-1] in FCIs[i].datasets[l].ti or FCIs[i].times[j] in FCIs[i].datasets[l].ti):
+              if (signals_to_send_from_packet_lost[k] in FCIs[i].datasets[l].signals) and (time_moment_of_packet_lost in FCIs[i].datasets[l].ti):
                 if l not in indices_of_found_dataset_in_datasets_list:
                   indices_of_found_dataset_in_datasets_list.append(l)
                   ds_new = copy.deepcopy(FCIs[i].datasets[l])
-                  ds_new.signals = [signals_to_send_local[k]]
+                  ds_new.signals = [signals_to_send_from_packet_lost[k]]
                   sent.append(ds_new)
                 else:
                   index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
-                  sent[index_of_dataset].signals.append(signals_to_send_local[k])
+                  if signals_to_send_from_packet_lost[k] not in sent[index_of_dataset].signals:
+                    sent[index_of_dataset].signals.append(signals_to_send_from_packet_lost[k])
+
+          # finding datasets for new packet
+          for k in range(0, len(signals_to_send_from_other_packets)):
+            for l in range(0, len(FCIs[i].datasets)):
+              # if signal is in that dataset
+              if (signals_to_send_from_other_packets[k] in FCIs[i].datasets[l].signals) and (current_time_moment in FCIs[i].datasets[l].ti):
+                if l not in indices_of_found_dataset_in_datasets_list:
+                  indices_of_found_dataset_in_datasets_list.append(l)
+                  ds_new = copy.deepcopy(FCIs[i].datasets[l])
+                  ds_new.signals = [signals_to_send_from_other_packets[k]]
+                  sent.append(ds_new)
+                else:
+                  index_of_dataset = indices_of_found_dataset_in_datasets_list.index(l)
+                  if signals_to_send_from_other_packets[k] not in sent[index_of_dataset].signals:
+                    sent[index_of_dataset].signals.append(signals_to_send_from_other_packets[k])
 
           #print('sent: ', sent)
           #print('\n')

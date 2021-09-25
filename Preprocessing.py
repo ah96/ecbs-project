@@ -3,7 +3,7 @@ import pandas as pd
 import re
 from classes import *
 
-ALLOWED_MISSES = 1
+ALLOWED_MISSES = 0
 
 # 1 - original model
 # 2, 3, 4 - new models
