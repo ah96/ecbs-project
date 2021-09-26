@@ -1,6 +1,6 @@
 from classes import *
 from Preprocessing import *
-from main import Ref, OptimalExp, calculateSegmentsOccupancyExp, networkOccupancy, exportResultsToExcelExp, ButtonOptimalWithLossExp
+from main import ButtonOptimalWithLossExp
 
 sample_size = 30
 
