@@ -730,7 +730,7 @@ def exportResultsToExcelExp(fcis, network_model, allowed_misses, segments):
  # function that writes results to the Excel
 def exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, resend, sample):
   # create Results.xslx Excel file
-  writer = pd.ExcelWriter(r'Results' + '_allowed_misses_' + str(allowed_misses) + '_resend_' + str(resend) + '_loss_' + str(10*loss_rate) + '_sample_' + str(sample) + '.xlsx', engine='openpyxl')
+  writer = pd.ExcelWriter(r'Results' + '_allowed_misses_' + str(allowed_misses) + '_resend_' + str(resend) + '_loss_' + str(int(100*loss_rate)) + '_sample_' + str(sample) + '.xlsx', engine='openpyxl')
   # loop that goes through the FCIs
   for i in range(0, len(fcis)):
     content = [] # content to be written
@@ -772,7 +772,7 @@ def exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, resend, sample)
 
   writer.save()
 
-  print('\n')    
+  #print('\n')    
 
 
 # defines the behaviour of GUI button for calculating the network occupancy
@@ -1581,16 +1581,13 @@ def ButtonOptimalWithLoss():
 
 # defines the behaviour of GUI button for running the proposed approach with data losses
 # sets occupancy of every segment to zero and runs the proposed algorithm with data losses
-def ButtonOptimalWithLossExp(network_model, allowed_misses, loss_rate, resend, sample):
+def ButtonOptimalWithLossExp(network_model, allowed_misses, loss_rate, sample):
   # first part same as in optimal without losses
   signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcelExp(network_model, allowed_misses)
   #for i in range(0,len(segments)):
   #  segments[i].occ=0
   # call the optimal before losses
   times, time_schedule = OptimalExp(fcis, signals)
-
-  #calculateSegmentsOccupancy(fcis)
-  #exportResultsToExcel(fcis, segments)
 
   # get the loss rate
   lossRate = loss_rate
@@ -1647,11 +1644,18 @@ def ButtonOptimalWithLossExp(network_model, allowed_misses, loss_rate, resend, s
     packets_to_lose.append(packets_temp)
     times_to_lose.append(times_temp)
 
+  RESEND = 0
   times_new, time_schedule_new = OptimalWithLossExp(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices, times, time_schedule, datasets, signals, segments, switches, controllers)
 
   calculateSegmentsOccupancyExp(fcis, segments)
-  exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, resend, sample)
+  exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, RESEND, sample)
 
+
+  RESEND = 1
+  times_new, time_schedule_new = OptimalWithLossExp(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices, times, time_schedule, datasets, signals, segments, switches, controllers)
+
+  calculateSegmentsOccupancyExp(fcis, segments)
+  exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, RESEND, sample)
 
 
 
