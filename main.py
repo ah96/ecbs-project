@@ -1708,7 +1708,7 @@ for i in range(0, len(datasets)):
   print('\n')  
 '''
 
-'''
+#'''
 # GUI architecture
 root = Tk()
 
@@ -1751,7 +1751,7 @@ buttonAlgOptWithLoss = Button(root, text='Run optimal solution with data losses'
 buttonAlgOptWithLoss.grid(row=5, column=0, columnspan=4, sticky=W, pady=2)
 
 root.mainloop()
-'''
+#'''
 
 
 
