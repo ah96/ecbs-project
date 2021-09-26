@@ -1644,14 +1644,32 @@ def ButtonOptimalWithLossExp(network_model, allowed_misses, loss_rate, sample):
     packets_to_lose.append(packets_temp)
     times_to_lose.append(times_temp)
 
+  
+  
+  global segments_occupancies, occToSbtrct
+
   RESEND = 0
   times_new, time_schedule_new = OptimalWithLossExp(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices, times, time_schedule, datasets, signals, segments, switches, controllers)
+
+  segments_occupancies = [0.0] * 13
+  occToSbtrct = [0] * 13
 
   calculateSegmentsOccupancyExp(fcis, segments)
   exportResultsToExcelExpLoss(fcis, allowed_misses, loss_rate, RESEND, sample)
 
 
+
   RESEND = 1
+
+  segments_occupancies = [0.0] * 13
+  occToSbtrct = [0] * 13
+
+  signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcelExp(network_model, allowed_misses)
+  #for i in range(0,len(segments)):
+  #  segments[i].occ=0
+  # call the optimal before losses
+  times, time_schedule = OptimalExp(fcis, signals)
+
   times_new, time_schedule_new = OptimalWithLossExp(fcis, times_to_lose, packets_to_lose, packets_to_lose_indices, times, time_schedule, datasets, signals, segments, switches, controllers)
 
   calculateSegmentsOccupancyExp(fcis, segments)

@@ -23,8 +23,17 @@ for allowed_misses in range(0, 2):
 
                 sheet_name = pd.DataFrame(excel, columns=['Network occupancy per segments (B)'])
 
-                # Convert to list where each element is a list of one int
-            	temp = sheet_name.values.tolist()
+
+                print('allowed_misses:', allowed_misses)
+                print('resend:', resend)
+                print('loss:', loss)
+                print('sample:', sample)
+                print(sheet_name)
+                print('\n')
+
+                temp = sheet_name.values.tolist()
+
+                #print(temp)
 
                 values.append(temp)
 
@@ -32,6 +41,7 @@ for allowed_misses in range(0, 2):
                     average[i] += temp[i][0]
             
             for i in range(0, 14):
+                average[i] /= sample_size
                 for j in range(0, 30):
                     std_dev[i] += (values[j][i][0] - average[i]) ** 2
                 std_dev[i] /= 29
@@ -40,6 +50,7 @@ for allowed_misses in range(0, 2):
             content.append(average)
             content.append(std_dev)                           
             df = pd.DataFrame(content)
+            df = df.transpose()
             df.to_excel(writer, sheet_name='loss' + str(loss), index=False, header=string)
         
         writer.save()        
