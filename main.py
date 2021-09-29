@@ -20,7 +20,7 @@ occToSbtrct = [0] * 13
 
 MAX_PACKAGE_SIZE = 1500
 
-RESEND = 1
+RESEND = 0
 
 # different methods for calculating number of combinations - give same results
 def ncr(n, r):
@@ -1447,6 +1447,7 @@ def OptimalWithLossExp(FCIs, times_to_lose, packets_to_lose, packets_to_lose_ind
 # defines the behaviour of GUI button for running the proposed approach with data losses
 # sets occupancy of every segment to zero and runs the proposed algorithm with data losses
 def ButtonOptimalWithLoss():
+
   # first part same as in optimal without losses
   global signals, controllers, tasks, datasets, switches, fcis, segments
   signals, controllers, tasks, datasets, switches, fcis, segments = loadFromExcel()
@@ -1748,6 +1749,10 @@ labelLossRate.grid(row=4,column=0)
 
 # optimal with loss button
 buttonAlgOptWithLoss = Button(root, text='Run optimal solution with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
+buttonAlgOptWithLoss.grid(row=6, column=0, columnspan=4, sticky=W, pady=2)
+
+# optimal with loss button
+buttonAlgOptWithLoss = Button(root, text='Run reference case with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
 buttonAlgOptWithLoss.grid(row=5, column=0, columnspan=4, sticky=W, pady=2)
 
 root.mainloop()
