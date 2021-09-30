@@ -1024,7 +1024,7 @@ labelOT.grid(row=0,column=0)
 buttonAlgRef = Button(root, text='Run reference case', height=3, width=25, command=ButtonRef, fg='black', bg='white')
 buttonAlgRef.grid(row=2,column=0)
 
-buttonAlgOpt = Button(root, text='Run optimal solution', height=3, width=25, command=ButtonOptimal, fg='black', bg='white')
+buttonAlgOpt = Button(root, text='Run proposed solution', height=3, width=25, command=ButtonOptimal, fg='black', bg='white')
 buttonAlgOpt.grid(row=2,column=1)
 
 buttonOcc = Button(root, text='Calculate network occupancy', height=3, width=25, command=ButtonOcc, fg='black', bg='white')
@@ -1041,9 +1041,13 @@ eLossRate.grid(row=4,column=1)
 labelLossRate = Label(root, text='Enter loss rate (%):')
 labelLossRate.grid(row=4,column=0)
 
-# optimal with loss button
-buttonAlgOptWithLoss = Button(root, text='Run optimal solution with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
+# reference with loss button
+buttonAlgOptWithLoss = Button(root, text='Run reference case with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
 buttonAlgOptWithLoss.grid(row=5, column=0, columnspan=4, sticky=W, pady=2)
+
+# optimal with loss button
+buttonAlgOptWithLoss = Button(root, text='Run proposed solution with data losses', height=3, width=55, command=ButtonOptimalWithLoss, fg='black', bg='white')
+buttonAlgOptWithLoss.grid(row=6, column=0, columnspan=4, sticky=W, pady=2)
 
 root.mainloop()
 '''

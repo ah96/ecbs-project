@@ -62,12 +62,6 @@ y_am_0_rs_1 = [am_0[-1]]
 for i in range(0, 10):
     y_am_0_rs_0.append(am_0_rs_0_avg[i][-1])
     y_am_0_rs_1.append(am_0_rs_1_avg[i][-1])
-print(y_am_0_rs_0)
-print(y_am_0_rs_1)
-plt.plot(losses, y_am_0_rs_0, 'r')
-plt.plot(losses, y_am_0_rs_1, 'g')
-plt.savefig("nett_occ_am_0")
-plt.clf()
 
 # abs change of network occ with loss without allowed misses
 fig = plt.figure()
@@ -75,7 +69,7 @@ plt.subplots_adjust(wspace=0.6, hspace=0.6, left=0.12, bottom=0.12, right=0.96, 
 ax = fig.add_subplot(111)
 line1, = ax.plot(losses, y_am_0_rs_0, 'go-')
 line2, = ax.plot(losses, y_am_0_rs_1, 'ro-')
-ax.legend([line1, line2], ['Optimal solution', 'Reference case'])
+ax.legend([line1, line2], ['Proposed solution', 'Reference case'])
 title = ax.set_title("\n".join(wrap("Network occupancy", 60)))
 ax.set_xlabel('Loss percentage (%)')
 ax.set_ylabel('Occupancy (B)')
@@ -83,41 +77,50 @@ ax.grid()
 ax.set_xticks(losses)
 #ax.set_yticks(difference)
 #ax.yaxis.set_major_formatter(mtick.FormatStrFormatter('%.1e'))
-plt.savefig("nett_occ_am_0")
+plt.savefig("model1_net_occ")
 plt.clf()
 
-'''
-# abs change of network occ with loss without allowed misses
-y_am_1_rs_0 = [am_1[-1]]
-y_am_1_rs_1 = [am_1[-1]]
-for i in range(0, 10):
-    y_am_1_rs_0.append(am_1_rs_0_avg[i][-1])
-    y_am_1_rs_1.append(am_1_rs_1_avg[i][-1])
-print(y_am_1_rs_0)
-print(y_am_1_rs_1)
-plt.plot(losses, y_am_1_rs_0, 'r')
-plt.plot(losses, y_am_1_rs_1, 'g')
-plt.savefig("nett_occ_am_1")
-plt.clf()
-'''
 
 difference = []
 
 zip_object = zip(y_am_0_rs_0 , y_am_0_rs_1)
 for list1_i, list2_i in zip_object:
-    difference.append(list1_i-list2_i)
+    difference.append(abs(list1_i-list2_i))
 
 # abs change of network occ with loss without allowed misses
 fig = plt.figure()
 plt.subplots_adjust(wspace=0.6, hspace=0.6, left=0.17, bottom=0.12, right=0.96, top=0.9)
 ax = fig.add_subplot(111)
 ax.plot(losses, difference, 'bo-')
-title = ax.set_title("\n".join(wrap("Absolute occupancy difference for the total network between optimal solution and reference case", 60)))
+title = ax.set_title("\n".join(wrap("Absolute network occupancy difference between proposed solution and reference case", 60)))
 ax.set_xlabel('Loss percentage (%)')
 ax.set_ylabel('Occupancy (B)')
 ax.grid()
 ax.set_xticks(losses)
 ax.set_yticks(difference)
 #ax.yaxis.set_major_formatter(mtick.FormatStrFormatter('%.1e'))
-plt.savefig("difference_am_0")
+plt.savefig("model1_diff")
 plt.clf()
+
+
+difference_relative = []
+
+zip_object = zip(difference, y_am_0_rs_1)
+for list1_i, list2_i in zip_object:
+    difference_relative.append(100 * abs(list1_i/list2_i))
+
+# abs change of network occ with loss without allowed misses
+fig = plt.figure()
+plt.subplots_adjust(wspace=0.6, hspace=0.6, left=0.17, bottom=0.12, right=0.96, top=0.9)
+ax = fig.add_subplot(111)
+ax.plot(losses, difference_relative, 'bo-')
+title = ax.set_title("\n".join(wrap("Relative network occupancy difference between proposed solution and reference case", 60)))
+ax.set_xlabel('Loss percentage (%)')
+ax.set_ylabel('Relative occupancy difference decrease (%)')
+ax.grid()
+ax.set_xticks(losses)
+ax.set_yticks(difference_relative)
+#ax.yaxis.set_major_formatter(mtick.FormatStrFormatter('%.1e'))
+plt.savefig("model1_diff_rel")
+plt.clf()
+print(difference_relative)
