@@ -1,0 +1,9 @@
+# Python bytecode caches, written on every run
+__pycache__/
+*.py[cod]
+# one workbook per sample of the loss experiment, 300 per setting, written to
+# the working directory and reproduced by experiments/run_experiments_losses.py
+Results_allowed_misses_*.xlsx
+# single exports of exportResultsToExcel in src/main.py
+Results.xlsx
+Results_with_loss.xlsx

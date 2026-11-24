@@ -1,0 +1,14 @@
+# src/main.py imports tkinter, which is part of the Python standard library and
+# cannot be installed with pip. On Debian and Ubuntu it is the system package
+# python3-tk.
+
+# reads the input workbooks and writes the result workbooks. The code calls
+# ExcelWriter.save(), which pandas removed in version 2.0. The last release
+# below 2.0 is 1.5.3, which lists Python 3.8 to 3.11.
+pandas<2.0
+# engine that pandas uses to read and write .xlsx files
+openpyxl
+# src/main.py imports scipy.special
+scipy
+# figures of experiments/images.py
+matplotlib
